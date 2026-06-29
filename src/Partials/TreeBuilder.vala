@@ -19,15 +19,74 @@
 * Authored by: Alessandro "Alecaddd" Castellani <castellani.ale@gmail.com>
 */
 
-public class Sequeler.Partials.TreeBuilder : Gtk.TreeView {
-    public weak Sequeler.Window window { get; construct; }
+public class Query.RowObject : Object {
+    public string[] cells { get; set; }
+    public string background { get; set; }
+
+    public RowObject (string[] cells, string background = "") {
+        this.cells = cells;
+        this.background = background;
+    }
+}
+
+public class Query.Partials.TreeBuilder : Gtk.Box, Gtk.Scrollable {
+    // Implement Gtk.Scrollable by forwarding properties to column_view
+    private Gtk.Adjustment _hadjustment;
+    public Gtk.Adjustment hadjustment {
+        get { return _hadjustment; }
+        set construct {
+            _hadjustment = value;
+            if (column_view != null) {
+                column_view.hadjustment = value;
+            }
+        }
+    }
+
+    private Gtk.ScrollablePolicy _hscroll_policy;
+    public Gtk.ScrollablePolicy hscroll_policy {
+        get { return _hscroll_policy; }
+        set {
+            _hscroll_policy = value;
+            if (column_view != null) {
+                column_view.hscroll_policy = value;
+            }
+        }
+    }
+
+    private Gtk.Adjustment _vadjustment;
+    public Gtk.Adjustment vadjustment {
+        get { return _vadjustment; }
+        set construct {
+            _vadjustment = value;
+            if (column_view != null) {
+                column_view.vadjustment = value;
+            }
+        }
+    }
+
+    private Gtk.ScrollablePolicy _vscroll_policy;
+    public Gtk.ScrollablePolicy vscroll_policy {
+        get { return _vscroll_policy; }
+        set {
+            _vscroll_policy = value;
+            if (column_view != null) {
+                column_view.vscroll_policy = value;
+            }
+        }
+    }
+
+    public bool get_border (out Gtk.Border border) {
+        return column_view.get_border (out border);
+    }
+
+    public weak Query.Window window { get; construct; }
     public Gda.DataModel data { get; construct; }
     public int per_page { get; construct; }
     public int current_page { get; construct; }
     public string? sortby { get; set construct; }
     public string sort { get; set construct; }
 
-    public Gtk.ListStore store;
+    public GLib.ListStore store;
     public string? error_message { get; set; default = null; }
     public string background;
     public int tot_columns;
@@ -35,13 +94,19 @@ public class Sequeler.Partials.TreeBuilder : Gtk.TreeView {
     private string bg_light = "rgba(255,255,255,0.05)";
     private string bg_dark = "rgba(0,0,0,0.05)";
 
+    private Gtk.Popover popover;
+    private string cell_content_to_copy = "";
+
+    public Gtk.ColumnView column_view { get; private set; }
+
     public signal void sortby_column (string column, string direction);
 
     public TreeBuilder (
-        Gda.DataModel response, Sequeler.Window main_window, int per_page = 0, int current_page = 0,
+        Gda.DataModel response, Query.Window main_window, int per_page = 0, int current_page = 0,
         string? sortby = null, string sort = "ASC"
     ) {
         Object (
+            orientation: Gtk.Orientation.VERTICAL,
             window: main_window,
             data: response,
             per_page: per_page,
@@ -52,42 +117,30 @@ public class Sequeler.Partials.TreeBuilder : Gtk.TreeView {
     }
 
     construct {
-        Gtk.TreeViewColumn column;
-        var renderer = new Gtk.CellRendererText ();
-        renderer.single_paragraph_mode = true;
+        column_view = new Gtk.ColumnView (null);
+        column_view.hexpand = true;
+        column_view.vexpand = true;
+        this.append (column_view);
+
+        // Forward initial adjustments if any
+        if (_hadjustment != null) {
+            column_view.hadjustment = _hadjustment;
+        }
+        column_view.hscroll_policy = _hscroll_policy;
+        if (_vadjustment != null) {
+            column_view.vadjustment = _vadjustment;
+        }
+        column_view.vscroll_policy = _vscroll_policy;
+
+        // Use modern Libadwaita/GTK4 visual row styling
+        column_view.add_css_class ("striped");
+        column_view.show_column_separators = true;
+        column_view.show_row_separators = true;
 
         tot_columns = data.get_n_columns ();
 
-        var the_types = new GLib.Type [tot_columns + 1];
-        for (int col = 0; col < tot_columns; col++) {
-            the_types[col] = data.describe_column (col).get_g_type ();
-
-            var title = data.get_column_title (col).replace ("_", "__");
-            column = new Gtk.TreeViewColumn.with_attributes (title, renderer, "text", col, "background", tot_columns, null);
-            column.clickable = true;
-            column.resizable = true;
-            column.expand = true;
-            column.set_data ("model_column_id", col);
-
-            if (col > 0) {
-                column.sizing = Gtk.TreeViewColumnSizing.FIXED;
-                column.fixed_width = 150;
-            }
-
-            if (sortby != null && sortby.replace ("_", "__") == title) {
-                column.sort_indicator = true;
-                column.sort_order = sort == "ASC" ? Gtk.SortType.ASCENDING : Gtk.SortType.DESCENDING;
-            }
-
-            column.clicked.connect (init_sortby_column);
-            append_column (column);
-        }
-
-        the_types[tot_columns] = typeof (string);
-
-        store = new Gtk.ListStore.newv (the_types);
+        store = new GLib.ListStore (typeof (Query.RowObject));
         Gda.DataModelIter _iter = data.create_iter ();
-        Gtk.TreeIter iter;
 
         if (per_page != 0 && data.get_n_rows () > per_page) {
             int counter = 1;
@@ -98,12 +151,16 @@ public class Sequeler.Partials.TreeBuilder : Gtk.TreeView {
             }
 
             while (counter <= per_page && _iter.move_next ()) {
-                append_value (_iter, iter);
+                var cells = get_row_cells (_iter);
+                var bg = _iter.get_row () % 2 == 0 ? bg_light : bg_dark;
+                store.append (new Query.RowObject (cells, bg));
                 counter++;
             }
         } else {
             while (_iter.move_next ()) {
-                append_value (_iter, iter);
+                var cells = get_row_cells (_iter);
+                var bg = _iter.get_row () % 2 == 0 ? bg_light : bg_dark;
+                store.append (new Query.RowObject (cells, bg));
             }
         }
 
@@ -112,92 +169,155 @@ public class Sequeler.Partials.TreeBuilder : Gtk.TreeView {
             error_message = null;
         }
 
-        set_model (store);
+        var selection = new Gtk.SingleSelection (store);
+        column_view.set_model (selection);
+
+        setup_interaction ();
+
+        Gtk.ColumnViewColumn? sort_col = null;
+        for (int col = 0; col < tot_columns; col++) {
+            var title = data.get_column_title (col).replace ("_", "__");
+            int col_idx = col;
+
+            var factory = new Gtk.SignalListItemFactory ();
+            factory.setup.connect ((obj) => {
+                var list_item = obj as Gtk.ListItem;
+                if (list_item == null) return;
+
+                var box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 0);
+                var label = new Gtk.Label ("");
+                label.halign = Gtk.Align.START;
+                label.valign = Gtk.Align.CENTER;
+                label.hexpand = true;
+                box.append (label);
+
+                list_item.child = box;
+
+                // Position and handle right-click clipboard interactions
+                var gesture = new Gtk.GestureClick ();
+                gesture.button = 3; // Right click
+                gesture.pressed.connect ((n_press, x, y) => {
+                    var row_obj = list_item.item as Query.RowObject;
+                    if (row_obj != null) {
+                        cell_content_to_copy = row_obj.cells[col_idx] ?? "";
+
+                        var rect = Gdk.Rectangle ();
+                        rect.x = (int) x;
+                        rect.y = (int) y;
+                        rect.width = 1;
+                        rect.height = 1;
+
+                        if (popover.get_parent () != null) {
+                            popover.unparent ();
+                        }
+                        popover.set_parent (box);
+                        popover.set_pointing_to (rect);
+                        popover.popup ();
+                    }
+                });
+                box.add_controller (gesture);
+            });
+
+            factory.bind.connect ((obj) => {
+                var list_item = obj as Gtk.ListItem;
+                if (list_item == null) return;
+
+                var row_obj = list_item.item as Query.RowObject;
+                if (row_obj != null) {
+                    var box = list_item.child as Gtk.Box;
+                    if (box != null) {
+                        var label = box.get_first_child () as Gtk.Label;
+                        if (label != null) {
+                            label.label = row_obj.cells[col_idx] ?? "";
+                        }
+                    }
+                }
+            });
+
+            factory.teardown.connect ((obj) => {
+                var list_item = obj as Gtk.ListItem;
+                if (list_item != null) {
+                    list_item.child = null;
+                }
+            });
+
+            var view_column = new Gtk.ColumnViewColumn (title, factory);
+            view_column.resizable = true;
+            view_column.expand = true;
+
+            var col_sorter = new Gtk.CustomSorter ((a, b) => {
+                // Sorting is executed at database level by reloading the query.
+                return 0;
+            });
+            view_column.sorter = col_sorter;
+
+            column_view.append_column (view_column);
+
+            if (sortby != null && sortby.replace ("_", "__") == title) {
+                sort_col = view_column;
+            }
+        }
+
+        if (sort_col != null) {
+            Gtk.SortType sort_direction = sort == "ASC" ? Gtk.SortType.ASCENDING : Gtk.SortType.DESCENDING;
+            column_view.sort_by_column (sort_col, sort_direction);
+        }
+
+        var cv_sorter = column_view.sorter as Gtk.ColumnViewSorter;
+        if (cv_sorter != null) {
+            cv_sorter.changed.connect ((change) => {
+                var col = cv_sorter.get_primary_sort_column ();
+                if (col != null) {
+                    var order = cv_sorter.get_primary_sort_order ();
+                    string sort_direction = order == Gtk.SortType.ASCENDING ? "ASC" : "DESC";
+                    sortby_column (col.title.replace ("__", "_"), sort_direction);
+                }
+            });
+        }
+
+        column_view.activate.connect ((position) => {
+            debug ("Row activated: %u", position);
+        });
     }
 
-    private void append_value (Gda.DataModelIter _iter, Gtk.TreeIter iter) {
-        background = _iter.get_row () % 2 == 0 ? bg_light : bg_dark;
-        store.append (out iter);
-
+    private string[] get_row_cells (Gda.DataModelIter _iter) {
+        var cells = new string[tot_columns];
         for (int i = 0; i < tot_columns; i++) {
-            var placeholder_type = data.describe_column (i).get_g_type ();
-
             try {
                 var raw_value = _iter.get_value_at_e (i);
-                var sanitized_value = raw_value.strdup_contents () != "NULL" ?
-                                      raw_value : GLib.Value (placeholder_type);
-
-                store.set_value (iter, i, sanitized_value);
+                if (raw_value.strdup_contents () != "NULL") {
+                    Gda.DataHandler handler = Gda.DataHandler.get_default (raw_value.type ());
+                    cells[i] = handler.get_str_from_value (raw_value) ?? "";
+                } else {
+                    cells[i] = "";
+                }
             } catch (Error e) {
+                cells[i] = "";
                 error_message = "%s %s %s %s: %s".printf (_("Error"), e.code.to_string (), _("on Column"), data.get_column_title (i), e.message.to_string ());
             }
         }
-        store.set_value (iter, tot_columns, background);
+        return cells;
     }
 
-    public void init_sortby_column (Gtk.TreeViewColumn column) {
-        // Detect sort order.
-        sort = "ASC";
-        if (column.sort_order == Gtk.SortType.ASCENDING) {
-            sort = "DESC";
-        }
-
-        sortby_column (column.title.replace ("__", "_"), sort);
-    }
-
-    private void copy_column_data (Gdk.EventButton event, Gtk.TreePath path, Gtk.TreeViewColumn column) {
-        if (path == null || column == null) {
-            return;
-        }
-
-        Value val;
-        Gtk.TreeIter iter;
-
-        Gdk.Display display = Gdk.Display.get_default ();
-        Gtk.Clipboard clipboard = Gtk.Clipboard.get_default (display);
-        model.get_iter (out iter, path);
-        model.get_value (iter, column.get_data ("model_column_id"), out val);
-
-        Gda.DataHandler handler = Gda.DataHandler.get_default (val.type ());
-        string? column_data = handler.get_str_from_value (val);
-
-        if (column_data == null) {
-            column_data = "";
-        }
-
-        clipboard.set_text (column_data, -1);
-    }
-
-    private Gtk.Menu create_context_menu (Gdk.EventButton event, Gtk.TreePath path, Gtk.TreeViewColumn column) {
-        Gtk.Menu menu = new Gtk.Menu ();
-        Gtk.MenuItem item = new Gtk.MenuItem.with_label (_("Copy %s").printf (column.get_title ()));
-        item.activate.connect (() => { copy_column_data (event, path, column); });
-        item.show ();
-        menu.append (item);
-
-        /* Wayland complains if not set */
-        menu.realize.connect (() => {
-            Gdk.Window child = menu.get_window ();
-            child.set_type_hint (Gdk.WindowTypeHint.POPUP_MENU);
+    private void setup_interaction () {
+        popover = new Gtk.Popover ();
+        var button = new Gtk.Button.with_label (_("Copy Cell Content"));
+        button.clicked.connect (() => {
+            var display = Gdk.Display.get_default ();
+            var clipboard = display.get_clipboard ();
+            clipboard.set_text (cell_content_to_copy);
+            popover.popdown ();
         });
-
-        return menu;
+        popover.set_child (button);
     }
 
-    public override bool button_press_event (Gdk.EventButton event) {
-        if (event.triggers_context_menu () && event.type == Gdk.EventType.BUTTON_PRESS) {
-            Gtk.TreePath path;
-            Gtk.TreeViewColumn column;
-            get_path_at_pos ((int) event.x, (int) event.y, out path, out column, null, null);
-
-            if (path != null) {
-                var menu = create_context_menu (event, path, column);
-                menu.popup_at_pointer (event);
-
-                return true;
+    public override void dispose () {
+        if (popover != null) {
+            if (popover.get_parent () != null) {
+                popover.unparent ();
             }
+            popover = null;
         }
-
-        return base.button_press_event (event);
+        base.dispose ();
     }
 }

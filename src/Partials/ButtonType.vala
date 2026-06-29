@@ -19,7 +19,7 @@
 * Authored by: Alessandro "Alecaddd" Castellani <castellani.ale@gmail.com>
 */
 
-namespace Sequeler.Partials {
+namespace Query.Partials {
     public class HeaderBarButton : Gtk.Button {
         public HeaderBarButton (string icon_name, string tooltip) {
             can_focus = false;
@@ -29,14 +29,17 @@ namespace Sequeler.Partials {
             if (icon_name.contains ("/")) {
                 image = new Gtk.Image.from_resource (icon_name);
             } else {
-                image = new Gtk.Image.from_icon_name (icon_name, Gtk.IconSize.BUTTON);
+                image = new Gtk.Image.from_icon_name (icon_name);
             }
 
-            image.margin = 3;
+            image.margin_top = 3;
+            image.margin_bottom = 3;
+            image.margin_start = 3;
+            image.margin_end = 3;
 
-            get_style_context ().add_class (Gtk.STYLE_CLASS_FLAT);
+            get_style_context ().add_class ("flat");
             set_tooltip_text (tooltip);
-            add (image);
+            set_child (image);
         }
     }
 
@@ -51,10 +54,13 @@ namespace Sequeler.Partials {
             if (icon_name.contains ("/")) {
                 icon = new Gtk.Image.from_resource (icon_name);
             } else {
-                icon = new Gtk.Image.from_icon_name (icon_name, Gtk.IconSize.BUTTON);
+                icon = new Gtk.Image.from_icon_name (icon_name);
             }
 
-            icon.margin = 2;
+            icon.margin_top = 2;
+            icon.margin_bottom = 2;
+            icon.margin_start = 2;
+            icon.margin_end = 2;
 
             attach (icon, 0, 0, 1, 1);
             attach (title, 1, 0, 1, 1);

@@ -23,16 +23,16 @@
 /**
  * Dialog subclass used to prompt the user to provide the required query parameters
  */
-public class Sequeler.Widgets.QueryParamsDialog : Gtk.Dialog {
-    public weak Sequeler.Window window { get; construct; }
+public class Query.Widgets.QueryParamsDialog : Gtk.Dialog {
+    public weak Query.Window window { get; construct; }
 
-    public Sequeler.Layouts.Views.Query parent_view { get; construct; }
+    public Query.Layouts.Views.Query parent_view { get; construct; }
     public string query { get; construct; }
     public Gda.Statement statement { get; construct; }
     public Gda.Set params { get; construct; }
     private Gee.ArrayList<Gtk.Widget> entries;
 
-    private Sequeler.Partials.ResponseMessage response_msg;
+    private Query.Partials.ResponseMessage response_msg;
 
     enum Action {
         RUN_QUERY,
@@ -40,14 +40,13 @@ public class Sequeler.Widgets.QueryParamsDialog : Gtk.Dialog {
     }
 
     public QueryParamsDialog (
-        Sequeler.Window? parent,
-        Sequeler.Layouts.Views.Query view,
+        Query.Window? parent,
+        Query.Layouts.Views.Query view,
         string query,
         Gda.Statement statement,
         Gda.Set? @params
     ) {
         Object (
-            border_width: 6,
             deletable: false,
             resizable: true,
             title: _("Query parameters"),
@@ -66,11 +65,12 @@ public class Sequeler.Widgets.QueryParamsDialog : Gtk.Dialog {
     }
 
     private void build_content () {
-        default_width = 500;
+        set_default_size (500, -1);
         var content = get_content_area ();
+        content.margin_start = content.margin_end = content.margin_top = content.margin_bottom = 6;
 
         var form_grid = new Gtk.Grid ();
-        form_grid.margin = 6;
+        form_grid.margin_top = form_grid.margin_bottom = form_grid.margin_start = form_grid.margin_end = 6;
         form_grid.row_spacing = 12;
         form_grid.column_spacing = 12;
 
@@ -90,11 +90,12 @@ public class Sequeler.Widgets.QueryParamsDialog : Gtk.Dialog {
             entries.add (entry);
         }
 
-        var scrolled_window = new Gtk.ScrolledWindow (null, null);
-        scrolled_window.add (form_grid);
+        var scrolled_window = new Gtk.ScrolledWindow ();
+        scrolled_window.set_child (form_grid);
 
         int main_window_width, main_window_height;
-        parent_view.window.get_size (out main_window_width, out main_window_height);
+        main_window_width = parent_view.window.get_width ();
+        main_window_height = parent_view.window.get_height ();
 
         // Prevent the scrolled window from growing bigger than the main window itself.
         scrolled_window.set_max_content_height (main_window_height / 2);
@@ -102,15 +103,15 @@ public class Sequeler.Widgets.QueryParamsDialog : Gtk.Dialog {
         scrolled_window.set_propagate_natural_width (true);
         scrolled_window.set_propagate_natural_height (true);
 
-        response_msg = new Sequeler.Partials.ResponseMessage ();
+        response_msg = new Query.Partials.ResponseMessage ();
 
-        content.add (scrolled_window);
-        content.add (response_msg);
+        content.append (scrolled_window);
+        content.append (response_msg);
 
         var cancel_button = new Gtk.Button.with_label (_("Cancel"));
         add_action_widget (cancel_button, Action.CANCEL);
 
-        var run_button = new Sequeler.Partials.RunQueryButton ();
+        var run_button = new Query.Partials.RunQueryButton ();
         add_action_widget (run_button, Action.RUN_QUERY);
     }
 
@@ -162,13 +163,13 @@ public class Sequeler.Widgets.QueryParamsDialog : Gtk.Dialog {
     private bool set_value_for_holder (Gda.Holder holder, Gtk.Widget widget) {
         Type holder_g_type = holder.get_g_type ();
         if (holder_g_type == Type.BOOLEAN) {
-            Gtk.Switch switch = widget as Gtk.Switch;
-            if (switch == null) {
+            Gtk.Switch @switch = widget as Gtk.Switch;
+            if (@switch == null) {
                 return false;
             }
 
             try {
-                holder.set_value (switch.get_active ());
+                holder.set_value (@switch.get_active ());
             } catch (Error ex) {
                 return false;
             }
@@ -182,20 +183,12 @@ public class Sequeler.Widgets.QueryParamsDialog : Gtk.Dialog {
             Value parsed_value;
 
             if (holder_g_type == Type.INT) {
-                // TODO: replace this with the following once we upgrade to a newer valac
-                // parse_result = int.try_parse (text, out parsed_value);
                 parsed_value = int.parse (text);
             } else if (holder_g_type == Type.UINT) {
-                // TODO: replace this with the following once we upgrade to a newer valac
-                // parse_result = uint.try_parse (text, out parsed_value);
                 parsed_value = int.parse (text);
             } else if (holder_g_type == Type.FLOAT) {
-                // TODO: replace this with the following once we upgrade to a newer valac
-                //  parse_result = float.try_parse (text, out parsed_value);
                 parsed_value = double.parse (text);
             } else if (holder_g_type == Type.DOUBLE) {
-                // TODO: replace this with the following once we upgrade to a newer valac
-                //  parse_result = double.try_parse (text, out parsed_value);
                 parsed_value = double.parse (text);
             } else {
                 parsed_value = text;

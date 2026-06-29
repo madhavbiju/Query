@@ -4,7 +4,7 @@
   <id>@appid@</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0+</project_license>
-  <name>Sequeler</name>
+  <name>Query</name>
   <summary>Friendly SQL Client</summary>
   <description>
     <p>
@@ -47,13 +47,13 @@
         </ul>
       </description>
       <issues>
-        <issue url="https://github.com/ellie-commons/sequeler/issues/340">Feature to sort tables alphabetically</issue>
-        <issue url="https://github.com/ellie-commons/sequeler/issues/346">Build error in HeaderBar.vala: The name 'AccelLabel' does not exist in the context of 'Granite'</issue>
-        <issue url="https://github.com/ellie-commons/sequeler/issues/370">Can't use ed25519 to connect through SSH</issue>
-        <issue url="https://github.com/ellie-commons/sequeler/issues/371">RFE: port to gtksourceview-4</issue>
-        <issue url="https://github.com/ellie-commons/sequeler/issues/374">gnome40 EOL</issue>
-        <issue url="https://github.com/ellie-commons/sequeler/issues/401">Authentication by public key failed when using Flatpak</issue>
-        <issue url="https://github.com/ellie-commons/sequeler/issues/417">Development build uses the normal icon instead of the development one</issue>
+        <issue url="https://github.com/madhavbiju/Query/issues/340">Feature to sort tables alphabetically</issue>
+        <issue url="https://github.com/madhavbiju/Query/issues/346">Build error in HeaderBar.vala: The name 'AccelLabel' does not exist in the context of 'Granite'</issue>
+        <issue url="https://github.com/madhavbiju/Query/issues/370">Can't use ed25519 to connect through SSH</issue>
+        <issue url="https://github.com/madhavbiju/Query/issues/371">RFE: port to gtksourceview-4</issue>
+        <issue url="https://github.com/madhavbiju/Query/issues/374">gnome40 EOL</issue>
+        <issue url="https://github.com/madhavbiju/Query/issues/401">Authentication by public key failed when using Flatpak</issue>
+        <issue url="https://github.com/madhavbiju/Query/issues/417">Development build uses the normal icon instead of the development one</issue>
       </issues>
     </release>
     <release version="0.8.2" date="2021-08-10">
@@ -267,7 +267,7 @@
       <description>
         <p>Open SQLite files</p>
         <ul>
-          <li>Open SQLite files directly in Sequeler.</li>
+          <li>Open SQLite files directly in Query.</li>
           <li>Right click to copy data inside a column.</li>
           <li>Bug fixes and Improvements.</li>
         </ul>
@@ -536,17 +536,17 @@
       <image>https://raw.githubusercontent.com/ellie-commons/sequeler/v@version@/data/assets/screenshots/new-connection-dark.png</image>
     </screenshot>
   </screenshots>
-  <developer id="io.github.ellie-commons">
+  <developer id="com.github.madhavbiju">
     <name>Alessandro Castellani</name>
   </developer>
   <launchable type="desktop-id">@appid@.desktop</launchable>
   <translation type="gettext">@appid@</translation>
-  <url type="homepage">https://github.com/ellie-commons/sequeler</url>
+  <url type="homepage">https://github.com/madhavbiju/Query</url>
   <url type="donation">https://www.paypal.me/alecaddd</url>
-  <url type="bugtracker">https://github.com/ellie-commons/sequeler/issues</url>
-  <url type="help">https://github.com/ellie-commons/sequeler/issues</url>
-  <url type="translate">https://hosted.weblate.org/projects/sequeler</url>
-  <url type="vcs-browser">https://github.com/ellie-commons/sequeler</url>
+  <url type="bugtracker">https://github.com/madhavbiju/Query/issues</url>
+  <url type="help">https://github.com/madhavbiju/Query/issues</url>
+  <url type="translate">https://hosted.weblate.org/projects/query</url>
+  <url type="vcs-browser">https://github.com/madhavbiju/Query</url>
   <update_contact>castellani.ale@gmail.com</update_contact>
   <content_rating type="oars-1.1" />
   <branding>

@@ -19,8 +19,8 @@
 * Authored by: Alessandro "Alecaddd" Castellani <castellani.ale@gmail.com>
 */
 
-public class Sequeler.Layouts.Views.Relations : Gtk.Grid {
-    public weak Sequeler.Window window { get; construct; }
+public class Query.Layouts.Views.Relations : Gtk.Box {
+    public weak global::Query.Window window { get; construct; }
 
     public Gtk.Stack stack;
     public Gtk.Grid scroll_grid;
@@ -47,7 +47,7 @@ public class Sequeler.Layouts.Views.Relations : Gtk.Grid {
     private string? sortby = null;
     private string sort = "ASC";
 
-    public Relations (Sequeler.Window main_window) {
+    public Relations (global::Query.Window main_window) {
         Object (
             orientation: Gtk.Orientation.VERTICAL,
             window: main_window
@@ -56,12 +56,15 @@ public class Sequeler.Layouts.Views.Relations : Gtk.Grid {
 
     construct {
         scroll_grid = new Gtk.Grid ();
-        scroll_grid.expand = true;
+        scroll_grid.hexpand = true;
+        scroll_grid.vexpand = true;
 
-        scroll = new Gtk.ScrolledWindow (null, null);
+        scroll = new Gtk.ScrolledWindow ();
         scroll.hscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
         scroll.vscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
-        scroll.expand = true;
+        scroll.hexpand = true;
+        scroll.vexpand = true;
+        scroll_grid.attach (scroll, 0, 0, 1, 1);
 
         var info_bar = new Gtk.Grid ();
         info_bar.get_style_context ().add_class ("library-toolbar");
@@ -74,7 +77,10 @@ public class Sequeler.Layouts.Views.Relations : Gtk.Grid {
         spinner.halign = Gtk.Align.CENTER;
         spinner.valign = Gtk.Align.CENTER;
 
-        var welcome = new Granite.Widgets.Welcome (_("Select Table"), _("Select a table from the left sidebar to activate this view."));
+        var welcome = new Adw.StatusPage ();
+        welcome.title = _("Select Table");
+        welcome.description = _("Select a table from the left sidebar to activate this view.");
+        welcome.icon_name = "office-database";
 
         stack = new Gtk.Stack ();
         stack.hexpand = true;
@@ -83,8 +89,8 @@ public class Sequeler.Layouts.Views.Relations : Gtk.Grid {
         stack.add_named (spinner, "spinner");
         stack.add_named (scroll_grid, "list");
 
-        attach (stack, 0, 0, 1, 1);
-        attach (info_bar, 0, 1, 1, 1);
+        append (stack);
+        append (info_bar);
 
         placeholder ();
     }
@@ -106,8 +112,10 @@ public class Sequeler.Layouts.Views.Relations : Gtk.Grid {
     public Gtk.Label build_results_msg () {
         result_message = new Gtk.Label (_("No Results Available"));
         result_message.halign = Gtk.Align.START;
-        result_message.margin = 7;
         result_message.margin_top = 6;
+        result_message.margin_bottom = 6;
+        result_message.margin_start = 7;
+        result_message.margin_end = 7;
         result_message.hexpand = true;
         result_message.wrap = true;
 
@@ -115,7 +123,7 @@ public class Sequeler.Layouts.Views.Relations : Gtk.Grid {
     }
 
     private Gtk.Button build_reload_btn () {
-        var reload_btn = new Sequeler.Partials.HeaderBarButton ("view-refresh-symbolic", _("Reload Results"));
+        var reload_btn = new global::Query.Partials.HeaderBarButton ("view-refresh-symbolic", _("Reload Results"));
         reload_btn.clicked.connect (reload_results);
         reload_btn.halign = Gtk.Align.END;
 
@@ -129,18 +137,17 @@ public class Sequeler.Layouts.Views.Relations : Gtk.Grid {
 
         scroll.destroy ();
 
-        scroll = new Gtk.ScrolledWindow (null, null);
+        scroll = new Gtk.ScrolledWindow ();
         scroll.hscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
         scroll.vscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
-        scroll.expand = true;
+        scroll.hexpand = true;
+        scroll.vexpand = true;
 
-        scroll_grid.add (scroll);
+        scroll_grid.attach (scroll, 0, 0, 1, 1);
     }
 
     public async void reset () {
-        if (scroll.get_child () != null) {
-            scroll.remove (scroll.get_child ());
-        }
+        scroll.set_child (null);
 
         result_message.label = _("No Results Available");
         table_name = "";
@@ -192,15 +199,14 @@ public class Sequeler.Layouts.Views.Relations : Gtk.Grid {
             return;
         }
 
-        var result_data = new Sequeler.Partials.TreeBuilder (
+        var result_data = new global::Query.Partials.TreeBuilder (
             table_relations, window, 0, 0, sortby, sort);
         build_signals (result_data);
         result_message.label = table_relations.get_n_rows ().to_string () + _(" Constraints");
 
         yield clear ();
 
-        scroll.add (result_data);
-        scroll.show_all ();
+        scroll.set_child (result_data);
         reloading = false;
 
         stop_spinner ();
@@ -219,7 +225,7 @@ public class Sequeler.Layouts.Views.Relations : Gtk.Grid {
         return result;
     }
 
-    private void build_signals (Sequeler.Partials.TreeBuilder tree) {
+    private void build_signals (global::Query.Partials.TreeBuilder tree) {
         tree.sortby_column.connect ((column, direction) => {
             sortby = column;
             sort = direction;

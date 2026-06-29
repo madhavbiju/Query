@@ -19,19 +19,21 @@
 * Authored by: Alessandro "Alecaddd" Castellani <castellani.ale@gmail.com>
 */
 
-public class Sequeler.Layouts.Main : Gtk.Paned {
-    public weak Sequeler.Window window { get; construct; }
-    public Sequeler.Services.ConnectionManager? connection_manager { get; set; default = null; }
+public class Query.Layouts.Main : Gtk.Box {
+    public weak Query.Window window { get; construct; }
+    public Query.Services.ConnectionManager? connection_manager { get; set; default = null; }
 
-    public Sequeler.Layouts.Library library;
-    public Sequeler.Layouts.DataBaseSchema database_schema;
-    public Sequeler.Layouts.Welcome welcome;
-    public Sequeler.Layouts.DataBaseView database_view;
+    public Query.Layouts.Library library;
+    public Query.Layouts.DataBaseSchema database_schema;
+    public Query.Layouts.Welcome welcome;
+    public Query.Layouts.DataBaseView database_view;
 
     public Gtk.Stack sidebar_stack;
     public Gtk.Stack main_stack;
 
-    public Main (Sequeler.Window main_window) {
+    private Adw.NavigationSplitView split_view;
+
+    public Main (Query.Window main_window) {
         Object (
             orientation: Gtk.Orientation.HORIZONTAL,
             window: main_window
@@ -39,17 +41,20 @@ public class Sequeler.Layouts.Main : Gtk.Paned {
     }
 
     construct {
-        position = settings.sidebar_width;
+        split_view = new Adw.NavigationSplitView ();
+        split_view.hexpand = true;
+        split_view.vexpand = true;
+        append (split_view);
 
         sidebar_stack = new Gtk.Stack ();
-        library = new Sequeler.Layouts.Library (window);
-        database_schema = new Sequeler.Layouts.DataBaseSchema (window);
+        library = new Query.Layouts.Library (window);
+        database_schema = new Query.Layouts.DataBaseSchema (window);
         sidebar_stack.add_named (library, "library");
         sidebar_stack.add_named (database_schema, "database_schema");
 
         main_stack = new Gtk.Stack ();
-        welcome = new Sequeler.Layouts.Welcome (window);
-        database_view = new Sequeler.Layouts.DataBaseView (window);
+        welcome = new Query.Layouts.Welcome (window);
+        database_view = new Query.Layouts.DataBaseView (window);
         main_stack.add_named (welcome, "welcome");
         main_stack.add_named (database_view, "database_view");
 
@@ -58,14 +63,23 @@ public class Sequeler.Layouts.Main : Gtk.Paned {
     }
 
     public void build_sidebar () {
-        pack1 (sidebar_stack, false, false);
+        var sidebar_page = new Adw.NavigationPage (sidebar_stack, "sidebar");
+        sidebar_page.tag = "sidebar";
+        split_view.sidebar = sidebar_page;
     }
 
     public void build_main () {
-        pack2 (main_stack, true, false);
+        var content_page = new Adw.NavigationPage (main_stack, "content");
+        content_page.tag = "content";
+        split_view.content = content_page;
     }
 
-    public async void connection_opened (Sequeler.Services.ConnectionManager? cnn_manager) {
+    public int get_position () {
+        int width = sidebar_stack.get_allocated_width ();
+        return width > 0 ? width : settings.sidebar_width;
+    }
+
+    public async void connection_opened (Query.Services.ConnectionManager? cnn_manager) {
         debug ("connection opened");
         connection_manager = cnn_manager;
         var host = cnn_manager.data["host"] != "" ? cnn_manager.data["host"] : "127.0.0.1";

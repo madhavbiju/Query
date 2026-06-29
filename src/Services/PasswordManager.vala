@@ -19,7 +19,7 @@
 * Authored by: Alessandro "Alecaddd" Castellani <castellani.ale@gmail.com>
 */
 
-public class Sequeler.Services.PasswordManager : Object {
+public class Query.Services.PasswordManager : Object {
 
     // Store Password Async
     public async void store_password_async (string id, string password) throws Error {

@@ -19,13 +19,13 @@
  * Authored by: Alessandro "Alecaddd" Castellani <castellani.ale@gmail.com>
  */
 
-public class Sequeler.Layouts.Views.Query : Gtk.Grid {
-    public weak Sequeler.Window window { get; construct; }
+public class Query.Layouts.Views.Query : Gtk.Box {
+    public weak global::Query.Window window { get; construct; }
 
-    public Gtk.SourceView query_builder;
-    public Gtk.SourceBuffer buffer;
-    public Gtk.SourceBuffer buffer_copy;
-    public Gtk.SourceStyleSchemeManager style_scheme_manager;
+    public GtkSource.View query_builder;
+    public GtkSource.Buffer buffer;
+    public GtkSource.Buffer buffer_copy;
+    public GtkSource.StyleSchemeManager style_scheme_manager;
     public Gtk.CssProvider style_provider;
     private Gtk.Revealer error_revealer;
     private Gtk.Label error_message;
@@ -44,12 +44,11 @@ public class Sequeler.Layouts.Views.Query : Gtk.Grid {
     Gda.DataModel? response_data;
 
     public Gtk.Paned panels;
-    public Sequeler.Partials.TreeBuilder result_data;
-    public Sequeler.Widgets.QueryParamsDialog? params_dialog { get; set; default = null; }
+    public global::Query.Partials.TreeBuilder result_data;
 
     public signal void update_tab_indicator (bool status);
 
-    public Query (Sequeler.Window main_window) {
+    public Query (global::Query.Window main_window) {
         Object (
             orientation: Gtk.Orientation.VERTICAL,
             window: main_window
@@ -61,17 +60,23 @@ public class Sequeler.Layouts.Views.Query : Gtk.Grid {
 
         panels = new Gtk.Paned (Gtk.Orientation.VERTICAL);
         panels.position = settings.query_area;
-        panels.expand = true;
+        panels.hexpand = true;
+        panels.vexpand = true;
 
-        attach (panels, 0, 0, 1, 1);
+        append (panels);
 
-        var scroll = new Gtk.ScrolledWindow (null, null);
+        var scroll = new Gtk.ScrolledWindow ();
         scroll.set_policy (Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC);
         build_query_builder ();
-        scroll.add (query_builder);
+        scroll.set_child (query_builder);
 
-        panels.pack1 (scroll, false, false);
-        panels.pack2 (results_view (), true, false);
+        panels.set_start_child (scroll);
+        panels.resize_start_child = false;
+        panels.shrink_start_child = false;
+
+        panels.set_end_child (results_view ());
+        panels.resize_end_child = true;
+        panels.shrink_end_child = false;
     }
 
     public void use_default_font (bool value) {
@@ -83,23 +88,21 @@ public class Sequeler.Layouts.Views.Query : Gtk.Grid {
     }
 
     public void build_query_builder () {
-        var manager = Gtk.SourceLanguageManager.get_default ();
+        var manager = GtkSource.LanguageManager.get_default ();
         style_provider = new Gtk.CssProvider ();
-        style_scheme_manager = new Gtk.SourceStyleSchemeManager ();
+        style_scheme_manager = new GtkSource.StyleSchemeManager ();
 
-        buffer = new Gtk.SourceBuffer (null);
+        buffer = new GtkSource.Buffer (null);
         buffer.highlight_syntax = true;
         buffer.highlight_matching_brackets = true;
         buffer.language = manager.get_language ("sql");
 
-        query_builder = new Gtk.SourceView.with_buffer (buffer);
+        query_builder = new GtkSource.View.with_buffer (buffer);
         query_builder.show_line_numbers = true;
         query_builder.highlight_current_line = true;
         query_builder.show_right_margin = false;
         query_builder.wrap_mode = Gtk.WrapMode.WORD;
-        query_builder.smart_home_end = Gtk.SourceSmartHomeEndType.AFTER;
-
-        Gtk.drag_dest_add_uri_targets (query_builder);
+        query_builder.smart_home_end = GtkSource.SmartHomeEndType.AFTER;
 
         update_font_style ();
         update_color_style ();
@@ -114,8 +117,8 @@ public class Sequeler.Layouts.Views.Query : Gtk.Grid {
     }
 
     public void update_font_style () {
-        font = Sequeler.settings.font;
-        use_default_font (Sequeler.settings.use_system_font);
+        font = global::Query.settings.font;
+        use_default_font (global::Query.settings.use_system_font);
         var font_family = get_current_font_family ();
         var font_size = get_current_font_size ().to_string ();
 
@@ -124,7 +127,7 @@ public class Sequeler.Layouts.Views.Query : Gtk.Grid {
                 * {
                     font-family: '%s';
                     font-size: %spx;
-                }".printf (font_family, font_size), -1);
+                }".printf (font_family, font_size).data);
             query_builder.get_style_context ().add_provider (
                 style_provider,
                 Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
@@ -135,7 +138,7 @@ public class Sequeler.Layouts.Views.Query : Gtk.Grid {
     }
 
     public void update_color_style () {
-        buffer.style_scheme = style_scheme_manager.get_scheme (Sequeler.settings.style_scheme);
+        buffer.style_scheme = style_scheme_manager.get_scheme (global::Query.settings.style_scheme);
     }
 
     /**
@@ -185,7 +188,7 @@ public class Sequeler.Layouts.Views.Query : Gtk.Grid {
      */
     public void strip_comments (string? source_text = null) {
         var text = source_text != null ? source_text : buffer.text;
-        buffer_copy = new Gtk.SourceBuffer (null);
+        buffer_copy = new GtkSource.Buffer (null);
         buffer_copy.set_text (text);
 
         string[] lines = Regex.split_simple ("""[\r\n]""", text);
@@ -236,7 +239,7 @@ public class Sequeler.Layouts.Views.Query : Gtk.Grid {
         spinner = new Gtk.Spinner ();
         spinner.hexpand = true;
         spinner.halign = Gtk.Align.END;
-        spinner.margin = 10;
+        spinner.margin_top = spinner.margin_bottom = spinner.margin_start = spinner.margin_end = 10;
 
         var action_bar = new Gtk.Grid ();
         action_bar.get_style_context ().add_class ("library-titlebar");
@@ -244,23 +247,24 @@ public class Sequeler.Layouts.Views.Query : Gtk.Grid {
         action_bar.attach (spinner, 1, 0, 1, 1);
         action_bar.attach (build_run_button (), 2, 0, 1, 1);
 
-        scroll_results = new Gtk.ScrolledWindow (null, null);
+        scroll_results = new Gtk.ScrolledWindow ();
         scroll_results.set_policy (Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC);
-        scroll_results.expand = true;
+        scroll_results.hexpand = true;
+        scroll_results.vexpand = true;
 
         error_revealer = new Gtk.Revealer ();
 
         var error_grid = new Gtk.Grid ();
         error_grid.get_style_context ().add_class ("query-error");
         error_grid.hexpand = true;
-        error_grid.margin = 6;
+        error_grid.margin_top = error_grid.margin_bottom = error_grid.margin_start = error_grid.margin_end = 6;
 
         error_message = new Gtk.Label ("");
         error_message.wrap = true;
-        error_message.margin = 6;
-        error_grid.add (error_message);
+        error_message.margin_top = error_message.margin_bottom = error_message.margin_start = error_message.margin_end = 6;
+        error_grid.attach (error_message, 0, 0, 1, 1);
 
-        error_revealer.add (error_grid);
+        error_revealer.set_child (error_grid);
         error_revealer.reveal_child = false;
 
         var info_bar = new Gtk.Grid ();
@@ -279,7 +283,7 @@ public class Sequeler.Layouts.Views.Query : Gtk.Grid {
     public Gtk.Label build_loading_msg () {
         loading_msg = new Gtk.Label (_("Running Query\u2026"));
         loading_msg.halign = Gtk.Align.START;
-        loading_msg.margin = 10;
+        loading_msg.margin_top = loading_msg.margin_bottom = loading_msg.margin_start = loading_msg.margin_end = 10;
         loading_msg.hexpand = true;
         loading_msg.wrap = true;
         toggle_loading_msg (false);
@@ -289,12 +293,11 @@ public class Sequeler.Layouts.Views.Query : Gtk.Grid {
 
     public void toggle_loading_msg (bool toggle) {
         loading_msg.visible = toggle;
-        loading_msg.no_show_all = !toggle;
     }
 
     public Gtk.Button build_run_button () {
-        run_button = new Sequeler.Partials.RunQueryButton ();
-        run_button.margin = 10;
+        run_button = new global::Query.Partials.RunQueryButton ();
+        run_button.margin_top = run_button.margin_bottom = run_button.margin_start = run_button.margin_end = 10;
         run_button.action_name = Services.ActionManager.ACTION_PREFIX
             + Services.ActionManager.ACTION_RUN_QUERY;
 
@@ -304,20 +307,17 @@ public class Sequeler.Layouts.Views.Query : Gtk.Grid {
     public Gtk.Grid build_results_msg () {
         var result_box = new Gtk.Grid ();
 
-        icon_success = new Gtk.Image.from_icon_name ("process-completed-symbolic", Gtk.IconSize.BUTTON);
+        icon_success = new Gtk.Image.from_icon_name ("process-completed-symbolic");
         icon_success.margin_start = 6;
         icon_success.visible = false;
-        icon_success.no_show_all = true;
 
-        icon_fail = new Gtk.Image.from_icon_name ("dialog-error-symbolic", Gtk.IconSize.BUTTON);
+        icon_fail = new Gtk.Image.from_icon_name ("dialog-error-symbolic");
         icon_fail.margin_start = 6;
         icon_fail.visible = false;
-        icon_fail.no_show_all = true;
 
         result_message = new Gtk.Label (_("No Results Available"));
         result_message.halign = Gtk.Align.START;
-        result_message.margin = 6;
-        result_message.margin_top = 6;
+        result_message.margin_top = result_message.margin_bottom = result_message.margin_start = result_message.margin_end = 6;
         result_message.hexpand = true;
         result_message.wrap = true;
 
@@ -332,55 +332,50 @@ public class Sequeler.Layouts.Views.Query : Gtk.Grid {
         update_tab_indicator (status);
         if (status) {
             icon_success.visible = true;
-            icon_success.no_show_all = false;
             icon_fail.visible = false;
-            icon_fail.no_show_all = true;
             return;
         }
 
         icon_success.visible = false;
-        icon_success.no_show_all = true;
         icon_fail.visible = true;
-        icon_fail.no_show_all = false;
     }
 
-    public Gtk.Button build_export_btn () {
-        var export_image = new Gtk.Image.from_icon_name ("document-save-symbolic", Gtk.IconSize.BUTTON);
+    public Gtk.Widget build_export_btn () {
+        var export_image = new Gtk.Image.from_icon_name ("document-save-symbolic");
         export_button = new Gtk.MenuButton ();
-        export_button.label = _("Export Results");
-        export_button.get_style_context ().add_class (Gtk.STYLE_CLASS_FLAT);
-        export_button.always_show_image = true;
-        export_button.set_image (export_image);
+        export_button.get_style_context ().add_class ("flat");
+        
+        var export_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
+        export_box.append (export_image);
+        export_box.append (new Gtk.Label (_("Export Results")));
+        export_button.set_child (export_box);
         export_button.can_focus = false;
 
         var menu_grid = new Gtk.Grid ();
-        menu_grid.expand = true;
-        menu_grid.margin_top = 3;
-        menu_grid.margin_bottom = 3;
+        menu_grid.hexpand = true;
+        menu_grid.vexpand = true;
+        menu_grid.margin_top = menu_grid.margin_bottom = 3;
         menu_grid.orientation = Gtk.Orientation.VERTICAL;
 
-        var export_csv = new Gtk.ModelButton ();
+        var export_csv = new Gtk.Button ();
         export_csv.label = _("Export as CSV");
-        export_csv.image = new Gtk.Image.from_icon_name ("x-office-spreadsheet", Gtk.IconSize.BUTTON);
-        export_csv.always_show_image = true;
+        export_csv.icon_name = "x-office-spreadsheet";
         export_csv.clicked.connect (() => {
             export_results (1);
         });
 
-        var export_text = new Gtk.ModelButton ();
+        var export_text = new Gtk.Button ();
         export_text.label = _("Export as Text");
-        export_text.image = new Gtk.Image.from_icon_name ("text-x-generic", Gtk.IconSize.BUTTON);
-        export_text.always_show_image = true;
+        export_text.icon_name = "text-x-generic";
         export_text.clicked.connect (() => {
             export_results (2);
         });
 
         menu_grid.attach (export_csv, 0, 1, 1, 1);
         menu_grid.attach (export_text, 0, 2, 1, 1);
-        menu_grid.show_all ();
 
-        var export_menu = new Gtk.Popover (null);
-        export_menu.add (menu_grid);
+        var export_menu = new Gtk.Popover ();
+        export_menu.set_child (menu_grid);
 
         export_button.popover = export_menu;
         export_button.direction = Gtk.ArrowType.UP;
@@ -412,13 +407,9 @@ public class Sequeler.Layouts.Views.Query : Gtk.Grid {
             debug ("holder #%d is %s type: %s", i, holder.get_id (), holder.get_g_type ().name ());
         }
 
-        params_dialog = new Sequeler.Widgets.QueryParamsDialog (window, this, query, statement, params);
-        params_dialog.set_modal (true);
-        params_dialog.show_all ();
-
-        params_dialog.destroy.connect (() => {
-            params_dialog = null;
-        });
+        var dialog = new global::Query.Widgets.QueryParamsDialog (window, this, query, statement, params);
+        dialog.set_modal (true);
+        dialog.present ();
     }
 
     public void run_query_statement (string query, Gda.Statement statement, Gda.Set? params) {
@@ -472,11 +463,11 @@ public class Sequeler.Layouts.Views.Query : Gtk.Grid {
         }
 
         if (result_data != null) {
-            scroll_results.remove (result_data);
+            scroll_results.set_child (null);
             result_data = null;
         }
 
-        result_data = new Sequeler.Partials.TreeBuilder (response_data, window);
+        result_data = new global::Query.Partials.TreeBuilder (response_data, window);
 
         toggle_loading_msg (false);
         spinner.stop ();
@@ -484,8 +475,7 @@ public class Sequeler.Layouts.Views.Query : Gtk.Grid {
         result_message.label = _("%d Total Results").printf (response_data.get_n_rows ());
         show_result_icon (true);
 
-        scroll_results.add (result_data);
-        scroll_results.show_all ();
+        scroll_results.set_child (result_data);
 
         export_button.sensitive = response_data.get_n_rows () == 0 ? false : true;
     }
@@ -501,7 +491,7 @@ public class Sequeler.Layouts.Views.Query : Gtk.Grid {
         spinner.stop ();
 
         if (result_data != null) {
-            scroll_results.remove (result_data);
+            scroll_results.set_child (null);
             result_data = null;
         }
 
@@ -537,7 +527,7 @@ public class Sequeler.Layouts.Views.Query : Gtk.Grid {
         }
 
         if (result_data != null) {
-            scroll_results.remove (result_data);
+            scroll_results.set_child (null);
             result_data = null;
         }
 
@@ -558,19 +548,18 @@ public class Sequeler.Layouts.Views.Query : Gtk.Grid {
                                                      _("_Save"),
                                                      _("_Cancel"));
 
-        save_dialog.do_overwrite_confirmation = true;
         save_dialog.modal = true;
-        save_dialog.response.connect ((dialog, response_id) => {
+        save_dialog.response.connect ((response_id) => {
             switch (response_id) {
                 case Gtk.ResponseType.ACCEPT:
                     file = save_dialog.get_file ();
                     save_to_file (type);
                     break;
             }
-            dialog.destroy ();
+            save_dialog.destroy ();
         });
 
-        save_dialog.run ();
+        save_dialog.show ();
     }
 
     private void save_to_file (int type) {

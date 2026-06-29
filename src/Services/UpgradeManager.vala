@@ -19,7 +19,7 @@
 * Authored by: Alessandro "Alecaddd" Castellani <castellani.ale@gmail.com>
 */
 
-public class Sequeler.Services.UpgradeManager : Object {
+public class Query.Services.UpgradeManager : Object {
     construct {
         string version = settings.version;
 

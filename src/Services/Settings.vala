@@ -19,7 +19,7 @@
 * Authored by: Alessandro "Alecaddd" Castellani <castellani.ale@gmail.com>
 */
 
-public class Sequeler.Services.Settings : GLib.Settings {
+public class Query.Services.Settings : GLib.Settings {
         public int pos_x {
         get { return get_int ("pos-x"); }
         set { set_int ("pos-x", value); }

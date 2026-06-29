@@ -20,17 +20,17 @@
 */
 
 #if IS_DEVEL
-public const string APP_NAME = "(Development) Sequeler";
+public const string APP_NAME = "(Development) Query";
 #else
-public const string APP_NAME = "Sequeler";
+public const string APP_NAME = "Query";
 #endif
-public const string TERMINAL_NAME = "sequeler";
+public const string TERMINAL_NAME = "query";
 
 public static int main (string[] args) {
-    Environment.set_application_name ("Sequeler");
-    Environment.set_prgname ("Sequeler");
+    Environment.set_application_name ("Query");
+    Environment.set_prgname ("Query");
 
-    var application = new Sequeler.Application ();
+    var application = new Query.Application ();
 
     return application.run (args);
 }

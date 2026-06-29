@@ -19,7 +19,7 @@
 * Authored by: Alessandro "Alecaddd" Castellani <castellani.ale@gmail.com>
 */
 
-public class Sequeler.Services.Types.PostgreSQL : Object, DataBaseType {
+public class Query.Services.Types.PostgreSQL : Object, DataBaseType {
     public string port { set; get; default = "5432"; }
     public string host { set; get; default = "127.0.0.1"; }
 

@@ -19,7 +19,7 @@
 * Authored by: Alessandro "Alecaddd" Castellani <castellani.ale@gmail.com>
 */
 
-public class Sequeler.Services.DataManager : Object {
+public class Query.Services.DataManager : Object {
     private Gee.HashMap<string, string>? _data = null;
 
     public Gee.HashMap<string, string>? data {

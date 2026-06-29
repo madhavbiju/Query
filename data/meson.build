@@ -51,7 +51,7 @@ install_data(
 		install_dir: join_paths(icons_dir , '24x24', 'actions'),
 )
 
-schema_path = '/io/github/ellie_commons/sequeler/'
+schema_path = '/com/github/madhavbiju/query/'
 if get_option('profile') == 'development'
 	schema_path += 'Devel/'
 endif

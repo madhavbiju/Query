@@ -19,19 +19,19 @@
 * Authored by: Alessandro "Alecaddd" Castellani <castellani.ale@gmail.com>
 */
 
-namespace Sequeler {
-    public Sequeler.Services.Settings settings;
-    public Sequeler.Services.PasswordManager password_mngr;
-    public Sequeler.Services.UpgradeManager upgrade_mngr;
+namespace Query {
+    public Query.Services.Settings settings;
+    public Query.Services.PasswordManager password_mngr;
+    public Query.Services.UpgradeManager upgrade_mngr;
     public Secret.Schema schema;
 }
 
-public class Sequeler.Application : Gtk.Application {
+public class Query.Application : Adw.Application {
     public GLib.List <Window> windows;
 
     construct {
         application_id = Constants.PROJECT_NAME;
-        flags |= ApplicationFlags.HANDLES_OPEN;
+        flags |= GLib.ApplicationFlags.HANDLES_OPEN;
 
         GLib.Intl.setlocale (LocaleCategory.ALL, "");
         GLib.Intl.bindtextdomain (Constants.GETTEXT_PACKAGE, Constants.LOCALEDIR);
@@ -42,15 +42,17 @@ public class Sequeler.Application : Gtk.Application {
                                  "id", Secret.SchemaAttributeType.INTEGER,
                                  "schema", Secret.SchemaAttributeType.STRING);
 
-        settings = new Sequeler.Services.Settings ();
-        password_mngr = new Sequeler.Services.PasswordManager ();
-        upgrade_mngr = new Sequeler.Services.UpgradeManager ();
+        settings = new Query.Services.Settings ();
+        password_mngr = new Query.Services.PasswordManager ();
+        upgrade_mngr = new Query.Services.UpgradeManager ();
 
         windows = new GLib.List <Window> ();
     }
 
     public void new_window () {
-        new Sequeler.Window (this).present ();
+        var win = new Query.Window (this);
+        this.add_window (win);
+        win.present ();
     }
 
     public override void window_added (Gtk.Window window) {
@@ -92,38 +94,29 @@ public class Sequeler.Application : Gtk.Application {
         base.window_removed (window);
     }
 
-    private Sequeler.Window add_new_window () {
-        var window = new Sequeler.Window (this);
+    private Query.Window add_new_window () {
+        var window = new Query.Window (this);
         this.add_window (window);
-
+        window.present ();
         return window;
-    }
-
-    private static bool granite_color_scheme_to_gtk_dark_theme (Binding binding, Value granite_prop, ref Value gtk_prop) {
-        gtk_prop.set_boolean ((Granite.Settings.ColorScheme) granite_prop == Granite.Settings.ColorScheme.DARK);
-        return true;
     }
 
     protected override void startup () {
         base.startup ();
 
-        // Follow OS-wide dark preference
-        unowned var granite_settings = Granite.Settings.get_default ();
-        unowned var gtk_settings = Gtk.Settings.get_default ();
-
-        granite_settings.bind_property ("prefers-color-scheme", gtk_settings, "gtk-application-prefer-dark-theme",
-            BindingFlags.DEFAULT | BindingFlags.SYNC_CREATE,
-            // FIXME: Using the lambda expression here causes Window not being freed when it's destroyed.
-            // Maybe due to this issue in vala: https://gitlab.gnome.org/GNOME/vala/-/issues/957
-            (BindingTransformFunc) granite_color_scheme_to_gtk_dark_theme
+        var css_provider = new Gtk.CssProvider ();
+        css_provider.load_from_resource ("/com/github/madhavbiju/query/stylesheet.css");
+        var display = Gdk.Display.get_default ();
+        Gtk.StyleContext.add_provider_for_display (
+            display, css_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
         );
 
-        unowned string desktop_environment = Environment.get_variable ("XDG_CURRENT_DESKTOP");
-        if (desktop_environment != "Pantheon") {
-            // Force elementary stylesheet to prevent broken UI on other DEs
-            gtk_settings.gtk_theme_name = "elementary";
-            gtk_settings.gtk_icon_theme_name = "elementary";
-        }
+        var icon_theme = Gtk.IconTheme.get_for_display (display);
+        icon_theme.add_search_path ("data/assets/icons");
+        icon_theme.add_search_path ("data/assets/icons/actions");
+        icon_theme.add_search_path ("data/assets/icons/status");
+
+        Adw.StyleManager.get_default ().color_scheme = Adw.ColorScheme.DEFAULT;
     }
 
     protected override void activate () {

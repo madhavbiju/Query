@@ -1,5 +1,5 @@
 /*
-* Copyright (c) 2017-2020 Alecaddd (https://alecaddd.com)
+* Copyright (c) 2011-2019 Alecaddd (http://alecaddd.com)
 *
 * This program is free software; you can redistribute it and/or
 * modify it under the terms of the GNU General Public
@@ -8,7 +8,7 @@
 *
 * This program is distributed in the hope that it will be useful,
 * but WITHOUT ANY WARRANTY; without even the implied warranty of
-* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
 * General Public License for more details.
 *
 * You should have received a copy of the GNU General Public
@@ -19,50 +19,34 @@
 * Authored by: Alessandro "Alecaddd" Castellani <castellani.ale@gmail.com>
 */
 
-public class Sequeler.Layouts.Library : Gtk.Grid {
-    public weak Sequeler.Window window { get; construct; }
+public class Query.Layouts.Library : Gtk.Grid {
+    public weak Query.Window window { get; construct; }
 
-    GLib.File? file;
-    Gtk.TextBuffer buffer;
-
-    private Gtk.Grid title;
-    private Gtk.Revealer motion_revealer;
+    public Gtk.Grid title;
     public Gtk.ListBox item_box;
     public Gtk.ScrolledWindow scroll;
-    public Sequeler.Partials.HeaderBarButton delete_all;
+    public Gtk.Revealer motion_revealer;
+    private Gtk.Button delete_all;
 
-    public Gee.HashMap<string, string> real_data;
-    public Gtk.Spinner real_spinner;
-    public Gtk.ModelButton real_button;
-    public Sequeler.Services.ConnectionManager connection_manager;
-
-    public signal void edit_dialog (Gee.HashMap data);
-
-    // Datatype restrictions on DnD (Gtk.TargetFlags).
-    public const Gtk.TargetEntry[] TARGET_ENTRIES_LABEL = {
-        { "LIBRARYITEM", Gtk.TargetFlags.SAME_APP, 0 }
-    };
-
-    public Library (Sequeler.Window main_window) {
+    public Library (Query.Window main_window) {
         Object (
             orientation: Gtk.Orientation.VERTICAL,
             window: main_window,
-            width_request: 260,
             column_homogeneous: true
         );
     }
 
     construct {
         var motion_grid = new Gtk.Grid ();
-        motion_grid.margin = 6;
+        motion_grid.margin_top = motion_grid.margin_bottom = motion_grid.margin_start = motion_grid.margin_end = 6;
         motion_grid.get_style_context ().add_class ("grid-motion");
         motion_grid.height_request = 18;
 
         motion_revealer = new Gtk.Revealer ();
         motion_revealer.transition_type = Gtk.RevealerTransitionType.SLIDE_DOWN;
-        motion_revealer.add (motion_grid);
+        motion_revealer.set_child (motion_grid);
 
-        var titlebar = new Sequeler.Partials.TitleBar (_("SAVED CONNECTIONS"));
+        var titlebar = new Query.Partials.TitleBar (_("SAVED CONNECTIONS"));
 
         title = new Gtk.Grid ();
         title.attach (titlebar, 0, 0);
@@ -71,17 +55,17 @@ public class Sequeler.Layouts.Library : Gtk.Grid {
         var toolbar = new Gtk.Grid ();
         toolbar.get_style_context ().add_class ("library-toolbar");
 
-        delete_all = new Sequeler.Partials.HeaderBarButton ("user-trash-symbolic", _("Delete All"));
+        delete_all = new Query.Partials.HeaderBarButton ("user-trash-symbolic", _("Delete All"));
         delete_all.halign = Gtk.Align.END;
         delete_all.hexpand = true;
         delete_all.clicked.connect (() => {
             confirm_delete_all ();
         });
 
-        var reload_btn = new Sequeler.Partials.HeaderBarButton ("view-refresh-symbolic", _("Reload Library"));
+        var reload_btn = new Query.Partials.HeaderBarButton ("view-refresh-symbolic", _("Reload Library"));
         reload_btn.clicked.connect (() => reload_library.begin ());
 
-        var export_btn = new Sequeler.Partials.HeaderBarButton ("document-save-symbolic", _("Export Library"));
+        var export_btn = new Query.Partials.HeaderBarButton ("document-save-symbolic", _("Export Library"));
         export_btn.clicked.connect (export_library);
 
         toolbar.attach (reload_btn, 0, 0, 1, 1);
@@ -90,18 +74,20 @@ public class Sequeler.Layouts.Library : Gtk.Grid {
         toolbar.attach (new Gtk.Separator (Gtk.Orientation.VERTICAL), 3, 0, 1, 1);
         toolbar.attach (delete_all, 4, 0, 1, 1);
 
-        scroll = new Gtk.ScrolledWindow (null, null);
+        scroll = new Gtk.ScrolledWindow ();
         scroll.hscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
         scroll.vscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
 
         item_box = new Gtk.ListBox ();
-        item_box.get_style_context ().add_class ("library-box");
+        item_box.add_css_class ("library-box");
+        item_box.add_css_class ("sidebar");
         item_box.set_activate_on_single_click (false);
         item_box.selection_mode = Gtk.SelectionMode.SINGLE;
         item_box.valign = Gtk.Align.FILL;
-        item_box.expand = true;
+        item_box.hexpand = true;
+        item_box.vexpand = true;
 
-        scroll.add (item_box);
+        scroll.set_child (item_box);
 
         foreach (var conn in settings.saved_connections) {
             add_item (settings.arraify_data (conn));
@@ -109,78 +95,65 @@ public class Sequeler.Layouts.Library : Gtk.Grid {
 
         if (settings.saved_connections.length > 0) {
             delete_all.sensitive = true;
+        } else {
+            delete_all.sensitive = false;
         }
 
-        item_box.row_activated.connect ((row) => {
-            var item = row as Sequeler.Partials.LibraryItem;
-            item.spinner.start ();
-            item.connect_button.sensitive = false;
-            window.data_manager.data = item.data;
-            init_connection_begin (item.data, item.spinner, item.connect_button, false);
+        item_box.row_activated.connect ((box, row) => {
+            var item = row as Query.Partials.LibraryItem;
+            if (item == null) return;
+            var data = item.data;
+            var spinner = item.spinner;
+            var connect_button = item.connect_button;
+            init_connection_begin (data, spinner, connect_button);
         });
 
         attach (title, 0, 0, 1, 1);
-        scroll.expand = true;
+        scroll.hexpand = true;
+        scroll.vexpand = true;
         attach (scroll, 0, 1, 1, 2);
         attach (toolbar, 0, 3, 1, 1);
-
-        build_drag_and_drop ();
     }
 
-    private void build_drag_and_drop () {
-        Gtk.drag_dest_set (item_box, Gtk.DestDefaults.ALL, TARGET_ENTRIES_LABEL, Gdk.DragAction.MOVE);
-        item_box.drag_data_received.connect (on_drag_data_received);
+    public void confirm_delete (Gtk.ListBoxRow item, Gee.HashMap<string, string> data) {
+        var dialog = new Adw.MessageDialog (window, _("Are you sure you want to proceed?"), _("By deleting this connection you won’t be able to recover this data."));
+        dialog.add_response ("cancel", _("Cancel"));
+        dialog.add_response ("delete", _("Yes, Delete!"));
+        dialog.set_response_appearance ("delete", Adw.ResponseAppearance.DESTRUCTIVE);
+        dialog.default_response = "cancel";
 
-        Gtk.drag_dest_set (title, Gtk.DestDefaults.ALL, TARGET_ENTRIES_LABEL, Gdk.DragAction.MOVE);
-        title.drag_data_received.connect (on_drag_item_received);
-        title.drag_motion.connect (on_drag_motion);
-        title.drag_leave.connect (on_drag_leave);
+        dialog.response.connect ((response) => {
+            if (response == "delete") {
+                settings.delete_connection (data);
+                item_box.remove (item);
+                reload_library.begin ();
+            }
+            dialog.destroy ();
+        });
+        dialog.present ();
     }
 
-    private void on_drag_data_received (Gdk.DragContext context, int x, int y,
-        Gtk.SelectionData selection_data, uint target_type, uint time) {
-        int new_pos;
-        var target = (Partials.LibraryItem) item_box.get_row_at_y (y);
+    public void confirm_delete_all () {
+        var dialog = new Adw.MessageDialog (window, _("Are you sure you want to proceed?"), _("All the data will be deleted and you won’t be able to recover it."));
+        dialog.add_response ("cancel", _("Cancel"));
+        dialog.add_response ("delete", _("Yes, Delete All!"));
+        dialog.set_response_appearance ("delete", Adw.ResponseAppearance.DESTRUCTIVE);
+        dialog.default_response = "cancel";
 
-        var row = ((Gtk.Widget[]) selection_data.get_data ())[0];
-        var source = (Partials.LibraryItem) row;
-
-        int last_index = (int) item_box.get_children ().length ();
-
-        if (target == null) {
-            new_pos = last_index - 1;
-        } else {
-            new_pos = source.get_index () < target.get_index ()
-                ? target.get_index ()
-                : target.get_index () + 1;
-        }
-
-        settings.reorder_connection (source.data, new_pos);
-        reload_library.begin ();
-    }
-
-    private void on_drag_item_received (Gdk.DragContext context, int x, int y,
-        Gtk.SelectionData selection_data, uint target_type, uint time) {
-        var row = ((Gtk.Widget[]) selection_data.get_data ())[0];
-        var source = (Partials.LibraryItem) row;
-
-        settings.reorder_connection (source.data, 0);
-        reload_library.begin ();
-    }
-
-    public bool on_drag_motion (Gdk.DragContext context, int x, int y, uint time) {
-        motion_revealer.reveal_child = true;
-        return true;
-    }
-
-    public void on_drag_leave (Gdk.DragContext context, uint time) {
-        motion_revealer.reveal_child = false;
+        dialog.response.connect ((response) => {
+            if (response == "delete") {
+                settings.clear_connections ();
+                reload_library.begin ();
+            }
+            dialog.destroy ();
+        });
+        dialog.present ();
     }
 
     public void add_item (Gee.HashMap<string, string> data) {
-        var item = new Sequeler.Partials.LibraryItem (data);
+        var item = new Query.Partials.LibraryItem (data);
         item.scrolled = scroll;
-        item_box.add (item);
+        item_box.append (item);
 
         item.confirm_delete.connect ((item, data) => {
             confirm_delete (item, data);
@@ -190,81 +163,92 @@ public class Sequeler.Layouts.Library : Gtk.Grid {
             window.data_manager.data = data;
 
             if (window.connection_dialog == null) {
-                window.connection_dialog = new Sequeler.Widgets.ConnectionDialog (window);
-                window.connection_dialog.show_all ();
+                window.connection_dialog = new Query.Widgets.ConnectionDialog (window);
+                window.connection_dialog.present ();
 
-                window.connection_dialog.destroy.connect (() => {
+                window.connection_dialog.close_request.connect (() => {
                     window.connection_dialog = null;
+                    return false;
                 });
             }
-
-            window.connection_dialog.present ();
         });
 
         item.duplicate_connection.connect ((data) => {
             duplicate_connection.begin (data);
         });
-
-        item.connect_to.connect ((data, spinner, connect_button) => {
-            window.data_manager.data = data;
-            init_connection_begin (data, spinner, connect_button);
-        });
-    }
-
-    public void confirm_delete (Gtk.ListBoxRow item, Gee.HashMap<string, string> data) {
-        var message_dialog = new Granite.MessageDialog.with_image_from_icon_name (_("Are you sure you want to proceed?"), _("By deleting this connection you won’t be able to recover this data."), "dialog-warning", Gtk.ButtonsType.CANCEL);
-        message_dialog.transient_for = window;
-
-        var suggested_button = new Gtk.Button.with_label (_("Yes, Delete!"));
-        suggested_button.get_style_context ().add_class (Gtk.STYLE_CLASS_DESTRUCTIVE_ACTION);
-        message_dialog.add_action_widget (suggested_button, Gtk.ResponseType.ACCEPT);
-
-        message_dialog.show_all ();
-        if (message_dialog.run () == Gtk.ResponseType.ACCEPT) {
-            settings.delete_connection (data);
-            item_box.remove (item);
-            reload_library.begin ();
-        }
-
-        message_dialog.destroy ();
-    }
-
-    public void confirm_delete_all () {
-        var message_dialog = new Granite.MessageDialog.with_image_from_icon_name (_("Are you sure you want to proceed?"), _("All the data will be deleted and you won’t be able to recover it."), "dialog-warning", Gtk.ButtonsType.CANCEL);
-        message_dialog.transient_for = window;
-
-        var suggested_button = new Gtk.Button.with_label (_("Yes, Delete All!"));
-        suggested_button.get_style_context ().add_class (Gtk.STYLE_CLASS_DESTRUCTIVE_ACTION);
-        message_dialog.add_action_widget (suggested_button, Gtk.ResponseType.ACCEPT);
-
-        message_dialog.show_all ();
-        if (message_dialog.run () == Gtk.ResponseType.ACCEPT) {
-            settings.clear_connections ();
-            item_box.forall ((item) => item_box.remove (item));
-            reload_library.begin ();
-        }
-
-        message_dialog.destroy ();
     }
 
     public async void reload_library () {
-        item_box.@foreach ((item) => item_box.remove (item));
-
-        foreach (var new_conn in settings.saved_connections) {
-            var array = settings.arraify_data (new_conn);
-            add_item (array);
+        // Clear all list rows
+        Gtk.Widget? child = item_box.get_first_child ();
+        while (child != null) {
+            Gtk.Widget? next = child.get_next_sibling ();
+            item_box.remove (child);
+            child = next;
         }
-        item_box.show_all ();
 
-        delete_all.sensitive = (settings.saved_connections.length > 0);
+        foreach (var conn in settings.saved_connections) {
+            add_item (settings.arraify_data (conn));
+        }
+
+        if (settings.saved_connections.length > 0) {
+            delete_all.sensitive = true;
+        } else {
+            delete_all.sensitive = false;
+        }
     }
 
     public async void check_add_item (Gee.HashMap<string, string> data) {
-        bool result = false;
+        foreach (var conn in settings.saved_connections) {
+            var check = settings.arraify_data (conn);
+            if (check["id"] == data["id"]) {
+                settings.edit_connection (data, conn);
+                yield reload_library ();
+                return;
+            }
+        }
+        settings.add_connection (data);
+        yield reload_library ();
+    }
 
-        SourceFunc callback = check_add_item.callback;
-        new Thread<void*> ("check-add-item", () => {
-            result = update_existing_connection (data);
+    public void init_connection_begin (Gee.HashMap<string, string> data, Gtk.Spinner spinner, Gtk.Button connect_button) {
+        init_connection.begin (data, spinner, connect_button);
+    }
+
+    public async void init_connection (Gee.HashMap<string, string> data, Gtk.Spinner spinner, Gtk.Button connect_button) {
+        yield toggle_connection_spinner (true, spinner, connect_button);
+
+        if (data["has_ssh"] == "true") {
+            try {
+                yield open_ssh_connection (data, spinner, connect_button);
+            } catch (ThreadError e) {
+                yield toggle_connection_spinner (false, spinner, connect_button);
+                connection_warning (e.message, data["title"]);
+            }
+        } else {
+            yield open_connection (data, spinner, connect_button);
+        }
+    }
+
+    public async void open_ssh_connection (Gee.HashMap<string, string> data, Gtk.Spinner spinner, Gtk.Button connect_button) throws ThreadError {
+        var connection_manager = new Query.Services.ConnectionManager (window, data);
+
+        connection_manager.ssh_tunnel_ready.connect (() => {
+            open_connection.begin (data, spinner, connect_button, connection_manager);
+        });
+
+        SourceFunc callback = open_ssh_connection.callback;
+        new Thread <void*> (null, () => {
+            try {
+                connection_manager.ssh_tunnel_init (true);
+            } catch (Error e) {
+                var error_msg = e.message;
+                Idle.add (() => {
+                    toggle_connection_spinner.begin (false, spinner, connect_button);
+                    connection_warning (error_msg, data["title"]);
+                    return false;
+                });
+            }
 
             Idle.add ((owned) callback);
             Thread.exit (null);
@@ -273,195 +257,115 @@ public class Sequeler.Layouts.Library : Gtk.Grid {
         });
 
         yield;
-
-        if (!result) {
-            settings.add_connection (data);
-        }
-
-        yield reload_library ();
     }
 
-    private bool update_existing_connection (Gee.HashMap<string, string> data) {
-        foreach (var conn in settings.saved_connections) {
-            var check = settings.arraify_data (conn);
+    public async void open_connection (Gee.HashMap<string, string> data, Gtk.Spinner spinner, Gtk.Button connect_button, Query.Services.ConnectionManager? cnn_manager = null) {
+        var result = new Gee.HashMap<string, string> ();
+        var connection_manager = cnn_manager != null ? cnn_manager : new Query.Services.ConnectionManager (window, data);
 
-            if (check["id"] == data["id"]) {
-                settings.edit_connection (data, conn);
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    public void check_open_sqlite_file (string path, string name) {
-        foreach (var conn in settings.saved_connections) {
-            var check = settings.arraify_data (conn);
-            if (check["file_path"] == path) {
-                settings.edit_connection (check, conn);
-                reload_library.begin ((obj, res) => {
-                    item_box.get_row_at_index (0).activate ();
-                });
-                return;
-            }
-        }
-
-        var data = new Gee.HashMap<string, string> ();
-
-        data.set ("id", settings.tot_connections.to_string ());
-        data.set ("title", name);
-        data.set ("color", "rgb(222,222,222)");
-        data.set ("type", "SQLite");
-        data.set ("host", "");
-        data.set ("name", "");
-        data.set ("file_path", path);
-        data.set ("username", "");
-        data.set ("password", "");
-        data.set ("port", "");
-
-        settings.add_connection (data);
-
-        reload_library.begin ((obj, res) => {
-            item_box.get_row_at_index (0).activate ();
-        });
-    }
-
-    private void init_connection_begin (Gee.HashMap<string, string> data, Gtk.Spinner spinner, Gtk.ModelButton button, bool update = true) {
-        connection_manager = new Sequeler.Services.ConnectionManager (window, data);
-
-        if (data["type"] != "SQLite" && data["username"] == "") {
-            spinner.stop ();
-            button.sensitive = true;
-            connection_warning (_("A username is required in order to connect!"), data["name"]);
+        try {
+            result = yield connection_manager.init_connection ();
+        } catch (ThreadError e) {
+            yield toggle_connection_spinner (false, spinner, connect_button);
+            connection_warning (e.message, data["title"]);
             return;
         }
 
-        if (data["has_ssh"] == "true") {
-            real_data = data;
-            real_spinner = spinner;
-            real_button = button;
-            connection_manager.ssh_tunnel_ready.connect (() =>
-                init_real_connection_begin (real_data, real_spinner, real_button, update)
-            );
+        if (result["status"] != "true") {
+            yield toggle_connection_spinner (false, spinner, connect_button);
+            connection_warning (result["msg"], data["title"]);
+            return;
+        }
 
-            new Thread<void*> (null, () => {
-                var result = new Gee.HashMap<string, string> ();
-                try {
-                    connection_manager.ssh_tunnel_init (true);
-                } catch (Error e) {
-                    result["status"] = "false";
-                    result["message"] = e.message;
-                }
+        window.data_manager.data = data;
+        yield window.main.connection_opened (connection_manager);
 
-                Idle.add (() => {
-                    if (result["status"] == "false") {
-                        spinner.stop ();
-                        button.sensitive = true;
-                        connection_warning (result["message"], data["name"]);
-                    }
-                    return false;
-                });
+        yield toggle_connection_spinner (false, spinner, connect_button);
+    }
 
-                return null;
-            });
+    public void check_open_sqlite_file (string uri, string title) {
+        var item_found = false;
+        Gee.HashMap<string, string> connection_data = null;
+
+        foreach (var conn in settings.saved_connections) {
+            var data = settings.arraify_data (conn);
+            if (data["file_path"] != null && data["file_path"] == uri) {
+                item_found = true;
+                connection_data = data;
+                break;
+            }
+        }
+
+        if (item_found) {
+            init_connection_begin (connection_data, null, null);
         } else {
-            init_real_connection_begin (data, spinner, button, update);
+            var data = new Gee.HashMap<string, string> ();
+            data.set ("id", settings.tot_connections.to_string ());
+            data.set ("title", title);
+            data.set ("color", "rgba(222,222,222,1)");
+            data.set ("type", "SQLite");
+            data.set ("host", "");
+            data.set ("name", "");
+            data.set ("file_path", uri);
+            data.set ("username", "");
+            data.set ("password", "");
+            data.set ("port", "");
+            data.set ("has_ssh", "false");
+            data.set ("ssh_host", "");
+            data.set ("ssh_username", "");
+            data.set ("ssh_password", "");
+            data.set ("ssh_port", "");
+            data.set ("ssh_identity_file", "");
+            data.set ("ssh_pubkey_file", "");
+            data.set ("use_ssl", "false");
+
+            init_connection_begin (data, null, null);
         }
     }
 
-    private void init_real_connection_begin (Gee.HashMap<string, string> data, Gtk.Spinner spinner, Gtk.ModelButton button, bool update) {
-        var result = new Gee.HashMap<string, string> ();
+    public async void toggle_connection_spinner (bool type, Gtk.Spinner? spinner, Gtk.Button? connect_button) {
+        if (spinner == null || connect_button == null) {
+            return;
+        }
 
-        connection_manager.init_connection.begin ((obj, res) => {
-            new Thread<void*> (null, () => {
-                try {
-                    result = connection_manager.init_connection.end (res);
-                } catch (ThreadError e) {
-                    connection_warning (e.message, data["name"]);
-                    spinner.stop ();
-                    button.sensitive = true;
-                }
+        connect_button.sensitive = !type;
 
-                Idle.add (() => {
-                    spinner.stop ();
-                    button.sensitive = true;
+        if (type == true) {
+            spinner.start ();
+            return;
+        }
 
-                    if (result["status"] == "true") {
-                        if (settings.save_quick && update) {
-                            check_add_item.begin (data);
-                        }
-
-                        window.main.connection_opened.begin (connection_manager);
-                    } else {
-                        connection_warning (result["msg"], data["name"]);
-                    }
-                    return false;
-                });
-                return null;
-            });
-        });
+        spinner.stop ();
     }
 
     private void export_library () {
-        file = null;
-        buffer = new Gtk.TextBuffer (null);
-
         var save_dialog = new Gtk.FileChooserNative (_("Pick a file"),
                                                      window,
                                                      Gtk.FileChooserAction.SAVE,
                                                      _("_Save"),
                                                      _("_Cancel"));
 
-        save_dialog.do_overwrite_confirmation = true;
         save_dialog.modal = true;
-        save_dialog.response.connect ((dialog, response_id) => {
+        save_dialog.response.connect ((response_id) => {
             switch (response_id) {
                 case Gtk.ResponseType.ACCEPT:
-                    file = save_dialog.get_file ();
-                    save_to_file.begin ();
-                    break;
-                default:
+                    save_to_file (save_dialog.get_file ());
                     break;
             }
-            dialog.destroy ();
+            save_dialog.destroy ();
         });
 
-        save_dialog.run ();
+        save_dialog.show ();
     }
 
-    private async void save_to_file () {
-        var buffer_content = "";
-        var library = settings.saved_connections;
-
-        foreach (var lib in library) {
-            var array = settings.arraify_data (lib);
-
-            try {
-                array["password"] = yield password_mngr.get_password_async (array["id"]);
-            } catch (Error e) {
-                debug ("Unable to get the password from libsecret");
-            }
-
-            if (array["has_ssh"] == "true") {
-                try {
-                    array["ssh_password"] = yield password_mngr.get_password_async (array["id"] + "9999");
-                } catch {
-                    debug ("Unable to get the SSH password from libsecret");
-                }
-            }
-
-            buffer_content += settings.stringify_data (array) + "---\n";
+    private void save_to_file (File file) {
+        var text = "";
+        foreach (var conn in settings.saved_connections) {
+            text += conn + "---\n";
         }
 
-        buffer.set_text (buffer_content);
-
-        Gtk.TextIter start;
-        Gtk.TextIter end;
-
-        buffer.get_bounds (out start, out end);
-        string current_contents = buffer.get_text (start, end, false);
         try {
-            file.replace_contents (current_contents.data, null, false, GLib.FileCreateFlags.NONE, null, null);
+            file.replace_contents (text.data, null, false, GLib.FileCreateFlags.NONE, null, null);
         }
         catch (GLib.Error err) {
             export_warning (err.message);
@@ -469,29 +373,23 @@ public class Sequeler.Layouts.Library : Gtk.Grid {
     }
 
     private void connection_warning (string message, string title) {
-        var message_dialog = new Granite.MessageDialog.with_image_from_icon_name (_("Unable to Connect to %s").printf (title), message, "dialog-error", Gtk.ButtonsType.NONE);
-        message_dialog.transient_for = window;
-
-        var suggested_button = new Gtk.Button.with_label ("Close");
-        message_dialog.add_action_widget (suggested_button, Gtk.ResponseType.ACCEPT);
-
-        message_dialog.show_all ();
-        if (message_dialog.run () == Gtk.ResponseType.ACCEPT) {}
-
-        message_dialog.destroy ();
+        var dialog = new Adw.MessageDialog (window, _("Unable to Connect to %s").printf (title), message);
+        dialog.add_response ("close", _("Close"));
+        dialog.default_response = "close";
+        dialog.response.connect ((response) => {
+            dialog.destroy ();
+        });
+        dialog.present ();
     }
 
     private void export_warning (string message) {
-        var message_dialog = new Granite.MessageDialog.with_image_from_icon_name (_("Unable to Export Library "), message, "dialog-error", Gtk.ButtonsType.NONE);
-        message_dialog.transient_for = window;
-
-        var suggested_button = new Gtk.Button.with_label ("Close");
-        message_dialog.add_action_widget (suggested_button, Gtk.ResponseType.ACCEPT);
-
-        message_dialog.show_all ();
-        if (message_dialog.run () == Gtk.ResponseType.ACCEPT) {}
-
-        message_dialog.destroy ();
+        var dialog = new Adw.MessageDialog (window, _("Unable to Export Library"), message);
+        dialog.add_response ("close", _("Close"));
+        dialog.default_response = "close";
+        dialog.response.connect ((response) => {
+            dialog.destroy ();
+        });
+        dialog.present ();
     }
 
     private async void duplicate_connection (Gee.HashMap<string, string> data) {
@@ -503,15 +401,11 @@ public class Sequeler.Layouts.Library : Gtk.Grid {
             }
         }
 
-        if (data["has_ssh"] == "true") {
-            try {
-                data["ssh_password"] = yield password_mngr.get_password_async (data["id"] + "9999");
-            } catch {
-                debug ("Unable to get the SSH password from libsecret");
-            }
-        }
+        data["id"] = settings.tot_connections.to_string ();
+        data["title"] = data["title"] + _(" (Copy)");
 
-        yield settings.duplicate_connection (data);
+        settings.add_connection (data);
+
         yield reload_library ();
     }
 }

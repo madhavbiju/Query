@@ -19,12 +19,12 @@
 * Authored by: Alessandro "Alecaddd" Castellani <castellani.ale@gmail.com>
 */
 
-public class Sequeler.Services.ActionManager : Object {
+public class Query.Services.ActionManager : Object {
     public const int FONT_SIZE_MAX = 72;
     public const int FONT_SIZE_MIN = 7;
 
-    public weak Sequeler.Application app { get; construct; }
-    public weak Sequeler.Window window { get; construct; }
+    public weak Query.Application app { get; construct; }
+    public weak Query.Window window { get; construct; }
 
     public SimpleActionGroup actions { get; construct; }
 
@@ -57,9 +57,9 @@ public class Sequeler.Services.ActionManager : Object {
         { ACTION_DELETE_DB, action_delete_db}
     };
 
-    public ActionManager (Sequeler.Application sequeler_app, Sequeler.Window main_window) {
+    public ActionManager (Query.Application query_app, Query.Window main_window) {
         Object (
-            app: sequeler_app,
+            app: query_app,
             window: main_window
         );
     }
@@ -104,13 +104,11 @@ public class Sequeler.Services.ActionManager : Object {
         window.headerbar.title = APP_NAME;
         window.headerbar.subtitle = null;
 
-        if (window.main.database_schema.scroll.get_child () != null) {
-            window.main.database_schema.scroll.remove (window.main.database_schema.scroll.get_child ());
-        }
+        window.main.database_schema.scroll.set_child (null);
 
-        if (window.main.database_view.query.n_tabs > 0) {
-            (window.main.database_view.query.current.page as Layouts.Views.Query).buffer.text = "";
-            (window.main.database_view.query.current.page as Layouts.Views.Query).export_button.sensitive = false;
+        if (window.main.database_view.query.n_pages > 0) {
+            (window.main.database_view.query.selected_page.child as Layouts.Views.Query).buffer.text = "";
+            (window.main.database_view.query.selected_page.child as Layouts.Views.Query).export_button.sensitive = false;
         }
 
         window.main.database_view.structure.reset.begin ();
@@ -139,11 +137,11 @@ public class Sequeler.Services.ActionManager : Object {
         window.data_manager.data = null;
 
         if (window.connection_dialog == null) {
-            window.connection_dialog = new Sequeler.Widgets.ConnectionDialog (window);
-            window.connection_dialog.show_all ();
+            window.connection_dialog = new Query.Widgets.ConnectionDialog (window);
 
-            window.connection_dialog.destroy.connect (() => {
+            window.connection_dialog.close_request.connect (() => {
                 window.connection_dialog = null;
+                return false;
             });
         }
 
@@ -155,7 +153,7 @@ public class Sequeler.Services.ActionManager : Object {
             return;
         }
 
-        var page = (window.main.database_view.query.current.page as Layouts.Views.Query);
+        var page = (window.main.database_view.query.selected_page.child as Layouts.Views.Query);
         var query = page.get_text ().strip ();
 
         if (query == "") {
@@ -170,8 +168,8 @@ public class Sequeler.Services.ActionManager : Object {
     }
 
     public void set_default_zoom () {
-        Sequeler.settings.font = get_current_font () + " " + get_default_font_size ().to_string ();
-        (window.main.database_view.query.current.page as Layouts.Views.Query).update_font_style ();
+        Query.settings.font = get_current_font () + " " + get_default_font_size ().to_string ();
+        (window.main.database_view.query.selected_page.child as Layouts.Views.Query).update_font_style ();
     }
 
     // Ctrl + scroll
@@ -187,8 +185,8 @@ public class Sequeler.Services.ActionManager : Object {
     private void zooming (Gdk.ScrollDirection direction) {
         string font = get_current_font ();
         int font_size = (int) get_current_font_size ();
-        if (Sequeler.settings.use_system_font) {
-            Sequeler.settings.use_system_font = false;
+        if (Query.settings.use_system_font) {
+            Query.settings.use_system_font = false;
             font = get_default_font ();
             font_size = (int) get_default_font_size ();
         }
@@ -206,30 +204,30 @@ public class Sequeler.Services.ActionManager : Object {
         }
 
         string new_font = font + " " + font_size.to_string ();
-        Sequeler.settings.font = new_font;
-        (window.main.database_view.query.current.page as Layouts.Views.Query).update_font_style ();
+        Query.settings.font = new_font;
+        (window.main.database_view.query.selected_page.child as Layouts.Views.Query).update_font_style ();
     }
 
     public string get_current_font () {
-        string font = Sequeler.settings.font;
+        string font = Query.settings.font;
         string font_family = font.substring (0, font.last_index_of (" "));
         return font_family;
     }
 
     public double get_current_font_size () {
-        string font = Sequeler.settings.font;
+        string font = Query.settings.font;
         string font_size = font.substring (font.last_index_of (" ") + 1);
         return double.parse (font_size);
     }
 
     public string get_default_font () {
-        string font = (window.main.database_view.query.current.page as Layouts.Views.Query).default_font;
+        string font = (window.main.database_view.query.selected_page.child as Layouts.Views.Query).default_font;
         string font_family = font.substring (0, font.last_index_of (" "));
         return font_family;
     }
 
     public double get_default_font_size () {
-        string font = (window.main.database_view.query.current.page as Layouts.Views.Query).default_font;
+        string font = (window.main.database_view.query.selected_page.child as Layouts.Views.Query).default_font;
         string font_size = font.substring (font.last_index_of (" ") + 1);
         return double.parse (font_size);
     }
@@ -251,18 +249,18 @@ public class Sequeler.Services.ActionManager : Object {
 
     // Ask confirmation to the user before deleting the database.
     private void action_delete_db () {
-        var dialog = new Granite.MessageDialog.with_image_from_icon_name (_("Are you sure you want to delete this Database?"), _("All the tables and data will be deleted and you won’t be able to recover it."), "dialog-warning", Gtk.ButtonsType.CANCEL);
-        dialog.transient_for = window;
+        var dialog = new Adw.MessageDialog (window, _("Are you sure you want to delete this Database?"), _("All the tables and data will be deleted and you won’t be able to recover it."));
+        dialog.add_response ("cancel", _("Cancel"));
+        dialog.add_response ("delete", _("Yes, Delete!"));
+        dialog.set_response_appearance ("delete", Adw.ResponseAppearance.DESTRUCTIVE);
+        dialog.default_response = "cancel";
 
-        var suggested_button = new Gtk.Button.with_label (_("Yes, Delete!"));
-        suggested_button.get_style_context ().add_class (Gtk.STYLE_CLASS_DESTRUCTIVE_ACTION);
-        dialog.add_action_widget (suggested_button, Gtk.ResponseType.ACCEPT);
-
-        dialog.show_all ();
-        if (dialog.run () == Gtk.ResponseType.ACCEPT) {
-            window.main.database_schema.delete_database.begin ();
-        }
-
-        dialog.destroy ();
+        dialog.response.connect ((response) => {
+            if (response == "delete") {
+                window.main.database_schema.delete_database.begin ();
+            }
+            dialog.destroy ();
+        });
+        dialog.present ();
     }
 }

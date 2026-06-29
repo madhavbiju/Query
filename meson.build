@@ -1,5 +1,5 @@
 # project name and programming language
-project('io.github.ellie_commons.sequeler', 'vala', 'c',
+project('com.github.madhavbiju.query', 'vala', 'c',
     version: '0.9.0',
     meson_version: '>= 0.59.0')
 

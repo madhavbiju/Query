@@ -19,7 +19,7 @@
 * Authored by: Alessandro "Alecaddd" Castellani <castellani.ale@gmail.com>
 */
 
-public class Sequeler.Services.Types.SQLite : Object, DataBaseType {
+public class Query.Services.Types.SQLite : Object, DataBaseType {
 
     public string connection_string (Gee.HashMap<string, string> data) {
         var file_path = data["file_path"].replace ("file://", "");

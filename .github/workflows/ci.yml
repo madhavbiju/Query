@@ -25,8 +25,8 @@ jobs:
       - name: Build
         uses: flatpak/flatpak-github-actions/flatpak-builder@v6.7
         with:
-          bundle: sequeler-nightly.flatpak
-          manifest-path: io.github.ellie_commons.sequeler.yml
+          bundle: query-nightly.flatpak
+          manifest-path: com.github.madhavbiju.query.yml
           run-tests: true
           repository-name: appcenter
           repository-url: https://flatpak.elementary.io/repo.flatpakrepo

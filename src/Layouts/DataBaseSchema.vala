@@ -19,8 +19,8 @@
 * Authored by: Alessandro "Alecaddd" Castellani <castellani.ale@gmail.com>
 */
 
-public class Sequeler.Layouts.DataBaseSchema : Gtk.Grid {
-    public weak Sequeler.Window window { get; construct; }
+public class Query.Layouts.DataBaseSchema : Gtk.Grid {
+    public weak Query.Window window { get; construct; }
 
     public Gtk.ListStore schema_list;
     public Gtk.ComboBox schema_list_combo;
@@ -33,8 +33,7 @@ public class Sequeler.Layouts.DataBaseSchema : Gtk.Grid {
     public Gtk.Stack stack;
     public Gtk.ScrolledWindow scroll;
     private Gda.DataModel? schema_table;
-    public Granite.Widgets.SourceList.ExpandableItem tables_category;
-    public Granite.Widgets.SourceList source_list;
+    public Gtk.ListBox source_list;
 
     private Gtk.Grid toolbar;
     private Gtk.Spinner spinner;
@@ -44,13 +43,13 @@ public class Sequeler.Layouts.DataBaseSchema : Gtk.Grid {
 
     private Gtk.Grid main_grid;
     private Gtk.Revealer main_revealer;
-    private Sequeler.Partials.DataBasePanel db_panel;
+    private Query.Partials.DataBasePanel db_panel;
 
     enum Column {
         SCHEMAS
     }
 
-    public DataBaseSchema (Sequeler.Window main_window) {
+    public DataBaseSchema (Query.Window main_window) {
         Object (
             orientation: Gtk.Orientation.VERTICAL,
             window: main_window,
@@ -77,7 +76,7 @@ public class Sequeler.Layouts.DataBaseSchema : Gtk.Grid {
 
         reset_schema_combo.begin ();
 
-        var search_btn = new Sequeler.Partials.HeaderBarButton ("system-search-symbolic", _("Search Tables"));
+        var search_btn = new Query.Partials.HeaderBarButton ("system-search-symbolic", _("Search Tables"));
         search_btn.valign = Gtk.Align.CENTER;
         search_btn.clicked.connect (toggle_search_tables);
 
@@ -91,19 +90,12 @@ public class Sequeler.Layouts.DataBaseSchema : Gtk.Grid {
         search = new Gtk.SearchEntry ();
         search.placeholder_text = _("Search Tables\u2026");
         search.hexpand = true;
-        search.margin = 9;
+        search.margin_top = search.margin_bottom = search.margin_start = search.margin_end = 9;
         search.search_changed.connect (on_search_tables);
-        search.key_press_event.connect (key => {
-            if (key.keyval == 65307) {
-                search.set_text ("");
-                toggle_search_tables ();
-                return true;
-            }
-            return false;
-        });
-        revealer.add (search);
 
-        scroll = new Gtk.ScrolledWindow (null, null);
+        revealer.set_child (search);
+
+        scroll = new Gtk.ScrolledWindow ();
         scroll.hscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
         scroll.vscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
         scroll.vexpand = true;
@@ -111,13 +103,12 @@ public class Sequeler.Layouts.DataBaseSchema : Gtk.Grid {
         toolbar = new Gtk.Grid ();
         toolbar.get_style_context ().add_class ("library-toolbar");
 
-        var reload_btn = new Sequeler.Partials.HeaderBarButton ("view-refresh-symbolic", _("Reload Tables"));
+        var reload_btn = new Query.Partials.HeaderBarButton ("view-refresh-symbolic", _("Reload Tables"));
         reload_btn.clicked.connect (reload_schema);
         reload_btn.hexpand = true;
         reload_btn.halign = Gtk.Align.START;
 
-        var add_table_btn = new Sequeler.Partials.HeaderBarButton ("list-add-symbolic", _("Add Table"));
-        //  add_table_btn.clicked.connect (add_table);
+        var add_table_btn = new Query.Partials.HeaderBarButton ("list-add-symbolic", _("Add Table"));
         add_table_btn.sensitive = false;
 
         spinner = new Gtk.Spinner ();
@@ -145,15 +136,15 @@ public class Sequeler.Layouts.DataBaseSchema : Gtk.Grid {
         main_revealer = new Gtk.Revealer ();
         main_revealer.reveal_child = true;
         main_revealer.transition_type = Gtk.RevealerTransitionType.CROSSFADE;
-        main_revealer.add (main_grid);
+        main_revealer.set_child (main_grid);
 
-        db_panel = new Sequeler.Partials.DataBasePanel (window);
+        db_panel = new Query.Partials.DataBasePanel (window);
 
         var overlay = new Gtk.Overlay ();
         overlay.add_overlay (db_panel);
-        overlay.add (main_revealer);
+        overlay.set_child (main_revealer);
 
-        add (overlay);
+        attach (overlay, 0, 0, 1, 1);
     }
 
     public void start_spinner () {
@@ -198,11 +189,10 @@ public class Sequeler.Layouts.DataBaseSchema : Gtk.Grid {
             return;
         }
 
-        Gda.DataModel? schema = null;
-        Gda.DataModelIter? _iter = null;
         reloading = true;
+        start_spinner ();
 
-        schema = yield get_schema ();
+        var schema = yield get_schema ();
 
         if (schema == null) {
             reloading = false;
@@ -217,10 +207,11 @@ public class Sequeler.Layouts.DataBaseSchema : Gtk.Grid {
             return;
         }
 
-        _iter = schema.create_iter ();
+        var _iter = schema.create_iter ();
 
         if (_iter == null) {
             debug ("not a valid iter");
+            reloading = false;
             return;
         }
 
@@ -246,9 +237,11 @@ public class Sequeler.Layouts.DataBaseSchema : Gtk.Grid {
             return;
         }
 
-        foreach (var entry in schemas.entries) {
-            if (window.data_manager.data["name"] == entry.value) {
-                schema_list_combo.set_active (entry.key);
+        if (window.data_manager.data["name"] != "") {
+            foreach (var entry in schemas.entries) {
+                if (window.data_manager.data["name"] == entry.value) {
+                    schema_list_combo.set_active (entry.key);
+                }
             }
         }
 
@@ -289,22 +282,30 @@ public class Sequeler.Layouts.DataBaseSchema : Gtk.Grid {
             return;
         }
 
-        if (scroll.get_child () != null) {
-            scroll.remove (scroll.get_child ());
-        }
+        scroll.set_child (null);
 
-        source_list = new Granite.Widgets.SourceList ();
-        source_list.set_filter_func (source_list_visible_func, true);
-        tables_category = new Granite.Widgets.SourceList.ExpandableItem (_("TABLES"));
-        tables_category.expand_all ();
+        var content_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 6);
+
+        var category_label = new Gtk.Label (_("TABLES"));
+        category_label.halign = Gtk.Align.START;
+        category_label.margin_start = 12;
+        category_label.margin_top = 12;
+        category_label.margin_bottom = 6;
+        category_label.get_style_context ().add_class ("dim-label");
+
+        source_list = new Gtk.ListBox ();
+        source_list.set_filter_func (source_list_visible_func);
+
+        content_box.append (category_label);
+        content_box.append (source_list);
 
         Gda.DataModelIter _iter = schema_table.create_iter ();
         int top = 0;
         int count = 0;
         while (_iter.move_next ()) {
-            var item = new Sequeler.Partials.DataBaseTable (_iter.get_value_at (0).get_string (), source_list);
+            var item = new Query.Partials.DataBaseTable (_iter.get_value_at (0).get_string (), source_list);
 
-            // Get the table rows coutn with an extra query for SQLite
+            // Get the table rows count with an extra query for SQLite
             if (window.data_manager.data["type"] == "SQLite") {
                 var table_count = yield get_table_count (item.name);
                 Gda.DataModelIter count_iter = table_count.create_iter ();
@@ -326,27 +327,30 @@ public class Sequeler.Layouts.DataBaseSchema : Gtk.Grid {
                 }
             });
 
-            tables_category.add (item);
+            source_list.append (item);
             top++;
         }
 
-        source_list.root.add (tables_category);
-        scroll.add (source_list);
+        scroll.set_child (content_box);
 
-        source_list.item_selected.connect (item => {
-            if (item == null) {
+        source_list.row_selected.connect (row => {
+            if (row == null) {
                 return;
             }
 
-            if (window.main.database_view.tabs.selected == 0) {
+            var item = row as Query.Partials.DataBaseTable;
+
+            var active_name = window.main.database_view.stack.visible_child_name;
+
+            if (active_name == "structure") {
                 window.main.database_view.structure.fill (item.name, database);
             }
 
-            if (window.main.database_view.tabs.selected == 1) {
-                window.main.database_view.content.fill (item.name, database, item.badge);
+            if (active_name == "content") {
+                window.main.database_view.content.fill (item.name, database, 0);
             }
 
-            if (window.main.database_view.tabs.selected == 2) {
+            if (active_name == "relations") {
                 window.main.database_view.relations.fill (item.name, database);
             }
         });
@@ -376,9 +380,7 @@ public class Sequeler.Layouts.DataBaseSchema : Gtk.Grid {
 
         schema_list_combo.sensitive = false;
 
-        if (scroll.get_child () != null) {
-            scroll.remove (scroll.get_child ());
-        }
+        scroll.set_child (null);
 
         if (window.main.connection_manager.connection != null && window.main.connection_manager.connection.is_opened ()) {
             window.main.connection_manager.connection.clear_events_list ();
@@ -410,20 +412,26 @@ public class Sequeler.Layouts.DataBaseSchema : Gtk.Grid {
     public void toggle_search_tables () {
         revealer.reveal_child = ! revealer.get_reveal_child ();
         if (revealer.get_reveal_child ()) {
-            search.grab_focus_without_selecting ();
+            search.grab_focus ();
         }
 
-        search.text = "";
+        search.set_text ("");
     }
 
-    public void on_search_tables (Gtk.Entry searchentry) {
-        search_text = searchentry.get_text ().down ();
-        source_list.refilter ();
-        tables_category.expand_all ();
+    public void on_search_tables () {
+        search_text = search.get_text ().down ();
+        if (source_list != null) {
+            source_list.invalidate_filter ();
+        }
     }
 
-    private bool source_list_visible_func (Granite.Widgets.SourceList.Item item) {
-        if (search_text == null || item is Granite.Widgets.SourceList.ExpandableItem) {
+    private bool source_list_visible_func (Gtk.ListBoxRow row) {
+        var item = row as Query.Partials.DataBaseTable;
+        if (item == null) {
+            return true;
+        }
+
+        if (search_text == null || search_text == "") {
             return true;
         }
 
@@ -481,19 +489,24 @@ public class Sequeler.Layouts.DataBaseSchema : Gtk.Grid {
         }
 
         // Then, we need to loop through all the tables and attach them to the new database.
-        if (tables_category.n_children > 0) {
-            foreach (Granite.Widgets.SourceList.Item child in tables_category.children) {
-                var tb_result = yield window.main.connection_manager.init_query (
-                    (window.main.connection_manager.db_type as DataBaseType).transfer_table (
-                        current_db,
-                        child.name,
-                        name
-                    )
-                );
+        if (source_list != null) {
+            Gtk.Widget? child = source_list.get_first_child ();
+            while (child != null) {
+                var row = child as Query.Partials.DataBaseTable;
+                if (row != null) {
+                    var tb_result = yield window.main.connection_manager.init_query (
+                        (window.main.connection_manager.db_type as DataBaseType).transfer_table (
+                            current_db,
+                            row.name,
+                            name
+                        )
+                    );
 
-                if (tb_result == null) {
-                    return;
+                    if (tb_result == null) {
+                        return;
+                    }
                 }
+                child = child.get_next_sibling ();
             }
         }
 

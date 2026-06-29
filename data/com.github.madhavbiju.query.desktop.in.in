@@ -2,7 +2,7 @@
 Version=1.0
 Type=Application
 
-Name=Sequeler
+Name=Query
 GenericName=SQL Client
 Comment=Easily connect to your local or remote database
 Categories=Utility;Development;
@@ -11,6 +11,6 @@ Exec=@binary@ %U
 Icon=@icon@
 Keywords=SQL;MySql;Database;MariaDB;S3;PostgreSQL;
 MimeType=application/x-sqlite3;application/vnd.sqlite3;
-StartupWMClass=Sequeler
+StartupWMClass=Query
 Terminal=false
 TryExec=@binary@

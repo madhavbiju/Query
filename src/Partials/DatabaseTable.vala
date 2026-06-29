@@ -19,46 +19,62 @@
 * Authored by: Alessandro "Alecaddd" Castellani <castellani.ale@gmail.com>
 */
 
-public class Sequeler.Partials.DataBaseTable : Granite.Widgets.SourceList.Item {
-    private Gtk.Menu menu;
-    private Granite.Widgets.SourceList source_list;
+public class Query.Partials.DataBaseTable : Gtk.ListBoxRow {
+    private string _name;
+    private string _badge;
+    private GLib.Icon _icon;
 
-    public DataBaseTable (string table_name = "", Granite.Widgets.SourceList list) {
-        name = table_name;
-        source_list = list;
-        editable = true;
-        build_context_menu ();
+    private Gtk.Image icon_widget;
+    private Gtk.Label label_widget;
+    private Gtk.Label badge_widget;
+    private Gtk.Box box;
+
+    public string name {
+        get { return _name; }
+        set {
+            _name = value;
+            label_widget.label = value;
+        }
     }
 
-    public override Gtk.Menu? get_context_menu () {
-        return menu;
+    public string badge {
+        get { return _badge; }
+        set {
+            _badge = value;
+            badge_widget.label = value;
+            badge_widget.visible = (value != "" && value != "0");
+        }
     }
 
-    private void build_context_menu () {
-        menu = new Gtk.Menu ();
-        Gtk.MenuItem copy_item = new Gtk.MenuItem.with_label (_("Copy table name"));
-        Gtk.MenuItem edit_item = new Gtk.MenuItem.with_label (_("Edit table name"));
+    public GLib.Icon icon {
+        get { return _icon; }
+        set {
+            _icon = value;
+            icon_widget.gicon = value;
+        }
+    }
 
-        copy_item.activate.connect (() => {
-            Gdk.Display display = Gdk.Display.get_default ();
-            Gtk.Clipboard clipboard = Gtk.Clipboard.get_default (display);
+    public signal void edited (string new_name);
 
-            clipboard.set_text (name, -1);
-        });
-        copy_item.show ();
+    public DataBaseTable (string table_name = "", Gtk.ListBox list) {
+        _name = table_name;
 
-        edit_item.activate.connect (() => {
-            source_list.start_editing_item (this);
-        });
-        edit_item.show ();
+        box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
+        box.margin_start = box.margin_end = 6;
+        box.margin_top = box.margin_bottom = 6;
 
-        menu.append (copy_item);
-        menu.append (edit_item);
+        icon_widget = new Gtk.Image ();
+        label_widget = new Gtk.Label (_name);
+        label_widget.hexpand = true;
+        label_widget.halign = Gtk.Align.START;
 
-        /* Wayland complains if not set */
-        menu.realize.connect (() => {
-            Gdk.Window child = menu.get_window ();
-            child.set_type_hint (Gdk.WindowTypeHint.POPUP_MENU);
-        });
+        badge_widget = new Gtk.Label ("");
+        badge_widget.get_style_context ().add_class ("dim-label");
+
+        box.append (icon_widget);
+        box.append (label_widget);
+        box.append (badge_widget);
+
+        set_child (box);
     }
 }

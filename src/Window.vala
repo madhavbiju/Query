@@ -19,89 +19,76 @@
 * Authored by: Alessandro "Alecaddd" Castellani <castellani.ale@gmail.com>
 */
 
-public class Sequeler.Window : Gtk.ApplicationWindow {
-    public weak Sequeler.Application app { get; construct; }
+public class Query.Window : Adw.ApplicationWindow {
+    public weak Query.Application app { get; construct; }
 
-    public Sequeler.Layouts.Main main;
-    public Sequeler.Layouts.HeaderBar headerbar;
-    public Sequeler.Services.ActionManager action_manager;
-    public Sequeler.Services.DataManager data_manager;
-    public Sequeler.Widgets.ConnectionDialog? connection_dialog = null;
+    public Query.Layouts.Main main;
+    public Query.Layouts.HeaderBar headerbar;
+    public Query.Services.ActionManager action_manager;
+    public Query.Services.DataManager data_manager;
+    public Query.Widgets.ConnectionDialog? connection_dialog = null;
 
-    public Gtk.AccelGroup accel_group { get; construct; }
+    public Gtk.ShortcutController shortcut_controller { get; construct; }
 
-    public Window (Sequeler.Application sequeler_app) {
+    public Window (Query.Application query_app) {
         Object (
-            application: sequeler_app,
-            app: sequeler_app,
+            application: query_app,
+            app: query_app,
             icon_name: Constants.PROJECT_NAME
         );
     }
 
     construct {
-        accel_group = new Gtk.AccelGroup ();
-        add_accel_group (accel_group);
+        shortcut_controller = new Gtk.ShortcutController ();
+        add_controller (shortcut_controller);
 
-        action_manager = new Sequeler.Services.ActionManager (app, this);
-        main = new Sequeler.Layouts.Main (this);
-        headerbar = new Sequeler.Layouts.HeaderBar (this);
-        data_manager = new Sequeler.Services.DataManager ();
+        action_manager = new Query.Services.ActionManager (app, this);
+        main = new Query.Layouts.Main (this);
+        headerbar = new Query.Layouts.HeaderBar (this);
+        data_manager = new Query.Services.DataManager ();
 
         build_ui ();
 
-        move (settings.pos_x, settings.pos_y);
-        resize (settings.window_width, settings.window_height);
+        set_default_size (settings.window_width, settings.window_height);
 
         show_app ();
     }
 
-    public Sequeler.Window get_instance () {
+    public Query.Window get_instance () {
         return this;
     }
 
     private void build_ui () {
-        var css_provider = new Gtk.CssProvider ();
-        css_provider.load_from_resource ("/io/github/ellie_commons/sequeler/stylesheet.css");
+        var toolbar_view = new Adw.ToolbarView ();
+        toolbar_view.add_top_bar (headerbar.headerbar_widget);
+        toolbar_view.set_content (main);
+        set_content (toolbar_view);
 
-        Gtk.StyleContext.add_provider_for_screen (
-            Gdk.Screen.get_default (), css_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
-        );
-
-        set_titlebar (headerbar);
-        set_border_width (0);
-
-        delete_event.connect (before_destroy);
-
-        add (main);
+        close_request.connect (before_destroy);
     }
 
     public bool before_destroy () {
         update_status ();
-        app.get_active_window ().destroy ();
-        return true;
+        return false; // Allow the close request to proceed and destroy the window
     }
 
     private void update_status () {
-        int width, height, x, y;
+        int width, height;
 
-        get_size (out width, out height);
-        get_position (out x, out y);
+        width = get_width ();
+        height = get_height ();
 
-        settings.pos_x = x;
-        settings.pos_y = y;
         settings.window_width = width;
         settings.window_height = height;
         settings.sidebar_width = main.get_position ();
-        if (main.database_view.query.n_tabs > 0) {
+        if (main.database_view.query.n_pages > 0) {
             settings.query_area =
-                (main.database_view.query.current.page as Layouts.Views.Query)
+                (main.database_view.query.selected_page.child as Layouts.Views.Query)
                 .panels.get_position ();
         }
     }
 
     public void show_app () {
-        show_all ();
-        show ();
         present ();
     }
 }

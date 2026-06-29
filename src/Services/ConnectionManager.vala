@@ -19,8 +19,8 @@
 * Authored by: Alessandro "Alecaddd" Castellani <castellani.ale@gmail.com>
 */
 
-public class Sequeler.Services.ConnectionManager : Object {
-    public weak Sequeler.Window window { get; construct; }
+public class Query.Services.ConnectionManager : Object {
+    public weak Query.Window window { get; construct; }
     public Gee.HashMap<string, string> data { get; construct; }
     private Object _db_type;
 
@@ -48,7 +48,7 @@ public class Sequeler.Services.ConnectionManager : Object {
         PUBLICKEY
     }
 
-    public ConnectionManager (Sequeler.Window window, Gee.HashMap<string, string> data) {
+    public ConnectionManager (Query.Window window, Gee.HashMap<string, string> data) {
         Object (
             window: window,
             data: data
@@ -58,16 +58,16 @@ public class Sequeler.Services.ConnectionManager : Object {
     construct {
         switch (data["type"]) {
             case "MySQL":
-                db_type = new Sequeler.Services.Types.MySQL ();
+                db_type = new Query.Services.Types.MySQL ();
             break;
             case "MariaDB":
-                db_type = new Sequeler.Services.Types.MySQL ();
+                db_type = new Query.Services.Types.MySQL ();
             break;
             case "PostgreSQL":
-                db_type = new Sequeler.Services.Types.PostgreSQL ();
+                db_type = new Query.Services.Types.PostgreSQL ();
             break;
             case "SQLite":
-                db_type = new Sequeler.Services.Types.SQLite ();
+                db_type = new Query.Services.Types.SQLite ();
             break;
         }
 
@@ -119,6 +119,14 @@ public class Sequeler.Services.ConnectionManager : Object {
         try {
             connection = Gda.Connection.open_from_string (null, connection_string, null, Gda.ConnectionOptions.NONE);
         } catch (Error e) {
+            var msg = e.message;
+            if ("provider" in msg.down ()) {
+                if ("mysql" in msg.down () || "mariadb" in msg.down ()) {
+                    throw new Error.literal (e.domain, e.code, e.message + "\n\n" + _("Please ensure that the libgda MySQL provider package (e.g., libgda-5.0-mysql) is installed on your system."));
+                } else if ("postgres" in msg.down () || "postgresql" in msg.down ()) {
+                    throw new Error.literal (e.domain, e.code, e.message + "\n\n" + _("Please ensure that the libgda PostgreSQL provider package (e.g., libgda-5.0-postgres) is installed on your system."));
+                }
+            }
             throw e;
         }
 
@@ -138,6 +146,14 @@ public class Sequeler.Services.ConnectionManager : Object {
         try {
             connection = Gda.Connection.open_from_string (null, connection_string, null, Gda.ConnectionOptions.NONE);
         } catch (Error e) {
+            var msg = e.message;
+            if ("provider" in msg.down ()) {
+                if ("mysql" in msg.down () || "mariadb" in msg.down ()) {
+                    throw new Error.literal (e.domain, e.code, e.message + "\n\n" + _("Please ensure that the libgda MySQL provider package (e.g., libgda-5.0-mysql) is installed on your system."));
+                } else if ("postgres" in msg.down () || "postgresql" in msg.down ()) {
+                    throw new Error.literal (e.domain, e.code, e.message + "\n\n" + _("Please ensure that the libgda PostgreSQL provider package (e.g., libgda-5.0-postgres) is installed on your system."));
+                }
+            }
             throw e;
         }
         debug ("open ends");
@@ -578,15 +594,12 @@ public class Sequeler.Services.ConnectionManager : Object {
     }
 
     public void query_warning (string message) {
-        var message_dialog = new Granite.MessageDialog.with_image_from_icon_name (_("Error!"), message, "dialog-error", Gtk.ButtonsType.NONE);
-        message_dialog.transient_for = window;
-
-        var suggested_button = new Gtk.Button.with_label ("Close");
-        message_dialog.add_action_widget (suggested_button, Gtk.ResponseType.ACCEPT);
-
-        message_dialog.show_all ();
-        if (message_dialog.run () == Gtk.ResponseType.ACCEPT) {}
-
-        message_dialog.destroy ();
+        var message_dialog = new Adw.MessageDialog (window, _("Error!"), message);
+        message_dialog.add_response ("close", _("Close"));
+        message_dialog.default_response = "close";
+        message_dialog.response.connect ((response) => {
+            message_dialog.destroy ();
+        });
+        message_dialog.present ();
     }
 }

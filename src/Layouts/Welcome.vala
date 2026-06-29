@@ -19,39 +19,66 @@
 * Authored by: Alessandro "Alecaddd" Castellani <castellani.ale@gmail.com>
 */
 
-public class Sequeler.Layouts.Welcome : Granite.Widgets.Welcome {
-    public unowned Sequeler.Window window { get; construct; }
+public class Query.Layouts.Welcome : Gtk.Box {
+    public unowned Query.Window window { get; construct; }
 
-    public Welcome (Sequeler.Window main_window) {
+    public Welcome (Query.Window main_window) {
         Object (
-            window: main_window,
-            title: _("Welcome to Sequeler"),
-            subtitle: _("Connect to Any Local or Remote Database.")
+            window: main_window
         );
     }
 
     construct {
-        valign = Gtk.Align.FILL;
-        halign = Gtk.Align.FILL;
-        vexpand = true;
+        orientation = Gtk.Orientation.VERTICAL;
 
-        append ("bookmark-new", _("Add a New Database"), _("Connect to a Database and Save It in Your Library"));
-        append ("window-new", _("New Window"), _("Open a New Sequeler Window"));
-        append ("folder-download", _("Import Connections"), _("Import Previously Exported Sequeler Connections"));
+        var status_page = new Adw.StatusPage ();
+        status_page.title = _("Welcome to Query");
+        status_page.description = _("Connect to Any Local or Remote Database.");
+        status_page.icon_name = "office-database";
 
-        activated.connect ( index => {
-            switch (index) {
-                case 0:
-                    Sequeler.Services.ActionManager.action_from_group (Sequeler.Services.ActionManager.ACTION_NEW_CONNECTION, window.get_action_group ("win"));
-                break;
-                case 1:
-                    Sequeler.Services.ActionManager.action_from_group (Sequeler.Services.ActionManager.ACTION_NEW_WINDOW, window.get_action_group ("win"));
-                break;
-                case 2:
-                    import_file ();
-                break;
+        var box = new Gtk.Box (Gtk.Orientation.VERTICAL, 12);
+        box.halign = Gtk.Align.CENTER;
+        box.valign = Gtk.Align.START;
+        box.width_request = 400;
+
+        var list_box = new Gtk.ListBox ();
+        list_box.get_style_context ().add_class ("boxed-list");
+
+        var row0 = new Adw.ActionRow ();
+        row0.title = _("Add a New Database");
+        row0.subtitle = _("Connect to a Database and Save It in Your Library");
+        row0.add_prefix (new Gtk.Image.from_icon_name ("bookmark-new"));
+        row0.activatable = true;
+
+        var row1 = new Adw.ActionRow ();
+        row1.title = _("New Window");
+        row1.subtitle = _("Open a New Query Window");
+        row1.add_prefix (new Gtk.Image.from_icon_name ("window-new"));
+        row1.activatable = true;
+
+        var row2 = new Adw.ActionRow ();
+        row2.title = _("Import Connections");
+        row2.subtitle = _("Import Previously Exported Query Connections");
+        row2.add_prefix (new Gtk.Image.from_icon_name ("folder-download"));
+        row2.activatable = true;
+
+        list_box.append (row0);
+        list_box.append (row1);
+        list_box.append (row2);
+
+        list_box.row_activated.connect ((row) => {
+            if (row == row0) {
+                Query.Services.ActionManager.action_from_group (Query.Services.ActionManager.ACTION_NEW_CONNECTION, window.action_manager.actions);
+            } else if (row == row1) {
+                Query.Services.ActionManager.action_from_group (Query.Services.ActionManager.ACTION_NEW_WINDOW, window.action_manager.actions);
+            } else if (row == row2) {
+                import_file ();
             }
         });
+
+        box.append (list_box);
+        status_page.set_child (box);
+        append (status_page);
     }
 
     private void import_file () {
@@ -61,10 +88,9 @@ public class Sequeler.Layouts.Welcome : Granite.Widgets.Welcome {
                                                      _("_Open"),
                                                      _("_Cancel"));
 
-        open_dialog.local_only = true;
         open_dialog.modal = true;
         open_dialog.response.connect (open_file);
-        open_dialog.run ();
+        open_dialog.show ();
     }
 
     private void open_file (Gtk.NativeDialog dialog, int response_id) {
@@ -104,15 +130,12 @@ public class Sequeler.Layouts.Welcome : Granite.Widgets.Welcome {
     }
 
     private void import_warning (string message) {
-        var message_dialog = new Granite.MessageDialog.with_image_from_icon_name (_("Unable to Import Library "), message, "dialog-error", Gtk.ButtonsType.NONE);
-        message_dialog.transient_for = window;
-
-        var suggested_button = new Gtk.Button.with_label ("Close");
-        message_dialog.add_action_widget (suggested_button, Gtk.ResponseType.ACCEPT);
-
-        message_dialog.show_all ();
-        if (message_dialog.run () == Gtk.ResponseType.ACCEPT) {}
-
-        message_dialog.destroy ();
+        var dialog = new Adw.MessageDialog (window, _("Unable to Import Library"), message);
+        dialog.add_response ("close", _("Close"));
+        dialog.default_response = "close";
+        dialog.response.connect ((response) => {
+            dialog.destroy ();
+        });
+        dialog.present ();
     }
 }

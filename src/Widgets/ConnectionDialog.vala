@@ -19,14 +19,14 @@
 * Authored by: Alessandro "Alecaddd" Castellani <castellani.ale@gmail.com>
 */
 
-public class Sequeler.Widgets.ConnectionDialog : Gtk.Dialog {
-    public weak Sequeler.Window window { get; construct; }
-    private Sequeler.Services.ConnectionManager? connection_manager { get; set; default = null; }
+public class Query.Widgets.ConnectionDialog : Gtk.Dialog {
+    public weak Query.Window window { get; construct; }
+    private Query.Services.ConnectionManager? connection_manager { get; set; default = null; }
 
-    public Sequeler.Partials.ButtonClass test_button;
-    public Sequeler.Partials.ButtonClass connect_button;
-    public Sequeler.Partials.ButtonClass cancel_button;
-    public Sequeler.Partials.ButtonClass save_button;
+    public Query.Partials.ButtonClass test_button;
+    public Query.Partials.ButtonClass connect_button;
+    public Query.Partials.ButtonClass cancel_button;
+    public Query.Partials.ButtonClass save_button;
 
     private Gtk.Label header_title;
     private Gtk.ColorButton color_picker;
@@ -35,47 +35,50 @@ public class Sequeler.Widgets.ConnectionDialog : Gtk.Dialog {
     private string infobar_label_missing_private_key = _("Missing SSH Key file!");
     private string infobar_label_missing_public_key = _("Missing SSH public key!");
 
-    private Sequeler.Partials.LabelForm db_file_label;
-    private Sequeler.Partials.LabelForm db_host_label;
-    private Sequeler.Partials.LabelForm db_name_label;
-    private Sequeler.Partials.LabelForm db_username_label;
-    private Sequeler.Partials.LabelForm db_password_label;
-    private Sequeler.Partials.LabelForm db_port_label;
+    private Query.Partials.LabelForm db_file_label;
+    private Query.Partials.LabelForm db_host_label;
+    private Query.Partials.LabelForm db_name_label;
+    private Query.Partials.LabelForm db_username_label;
+    private Query.Partials.LabelForm db_password_label;
+    private Query.Partials.LabelForm db_port_label;
 
     private Gtk.Entry connection_id;
-    private Sequeler.Partials.Entry title_entry;
+    private Query.Partials.Entry title_entry;
     private Gee.HashMap<int, string> db_types;
     private Gtk.ComboBox db_type_entry;
-    private Sequeler.Partials.Entry db_host_entry;
-    private Sequeler.Partials.Entry db_name_entry;
-    private Sequeler.Partials.Entry db_username_entry;
-    private Sequeler.Partials.Entry db_password_entry;
-    private Sequeler.Partials.Entry db_port_entry;
-    private Gtk.FileChooserButton db_file_entry;
+    private Query.Partials.Entry db_host_entry;
+    private Query.Partials.Entry db_name_entry;
+    private Query.Partials.Entry db_username_entry;
+    private Query.Partials.Entry db_password_entry;
+    private Query.Partials.Entry db_port_entry;
+    private Gtk.Entry db_file_entry;
+    private Gtk.Box db_file_container;
 
     private string keyfile1;
     private string keyfile2;
-    private Sequeler.Partials.LabelForm ssl_switch_label;
+    private Query.Partials.LabelForm ssl_switch_label;
     private Gtk.Grid ssl_switch_container;
     private Gtk.Switch ssl_switch;
-    private Sequeler.Partials.LabelForm ssh_switch_label;
+    private Query.Partials.LabelForm ssh_switch_label;
     private Gtk.Grid ssh_switch_container;
     private Gtk.Switch ssh_switch;
-    private Sequeler.Partials.LabelForm ssh_host_label;
-    private Sequeler.Partials.Entry ssh_host_entry;
-    private Sequeler.Partials.LabelForm ssh_username_label;
-    private Sequeler.Partials.Entry ssh_username_entry;
-    private Sequeler.Partials.LabelForm ssh_password_label;
-    private Sequeler.Partials.Entry ssh_password_entry;
-    private Sequeler.Partials.LabelForm ssh_port_label;
-    private Sequeler.Partials.Entry ssh_port_entry;
-    private Sequeler.Partials.LabelForm ssh_identity_file_label;
-    private Gtk.FileChooserButton ssh_identity_file_entry;
-    private Sequeler.Partials.LabelForm ssh_pubkey_file_label;
-    private Gtk.FileChooserButton ssh_pubkey_file_entry;
+    private Query.Partials.LabelForm ssh_host_label;
+    private Query.Partials.Entry ssh_host_entry;
+    private Query.Partials.LabelForm ssh_username_label;
+    private Query.Partials.Entry ssh_username_entry;
+    private Query.Partials.LabelForm ssh_password_label;
+    private Query.Partials.Entry ssh_password_entry;
+    private Query.Partials.LabelForm ssh_port_label;
+    private Query.Partials.Entry ssh_port_entry;
+    private Query.Partials.LabelForm ssh_identity_file_label;
+    private Gtk.Entry ssh_identity_file_entry;
+    private Gtk.Box ssh_identity_file_container;
+    private Query.Partials.LabelForm ssh_pubkey_file_label;
+    private Gtk.Entry ssh_pubkey_file_entry;
+    private Gtk.Box ssh_pubkey_file_container;
 
     private Gtk.Spinner spinner;
-    private Sequeler.Partials.ResponseMessage response_msg;
+    private Query.Partials.ResponseMessage response_msg;
 
     enum Column {
         DBTYPE
@@ -88,9 +91,8 @@ public class Sequeler.Widgets.ConnectionDialog : Gtk.Dialog {
         CONNECT
     }
 
-    public ConnectionDialog (Sequeler.Window? parent) {
+    public ConnectionDialog (Query.Window? parent) {
         Object (
-            border_width: 5,
             deletable: false,
             resizable: false,
             title: _("Connection"),
@@ -119,6 +121,7 @@ public class Sequeler.Widgets.ConnectionDialog : Gtk.Dialog {
 
     private void build_content () {
         var body = get_content_area ();
+        body.margin_start = body.margin_end = body.margin_top = body.margin_bottom = 12;
 
         db_types = new Gee.HashMap<int, string> ();
         db_types.set (0, "MySQL");
@@ -131,18 +134,22 @@ public class Sequeler.Widgets.ConnectionDialog : Gtk.Dialog {
         header_grid.margin_end = 30;
         header_grid.margin_bottom = 10;
 
-        var image = new Gtk.Image.from_icon_name ("office-database", Gtk.IconSize.DIALOG);
+        var image = new Gtk.Image.from_icon_name ("office-database");
+        image.set_pixel_size (48);
         image.margin_end = 10;
 
         header_title = new Gtk.Label (_("New Connection"));
-        header_title.get_style_context ().add_class (Granite.STYLE_CLASS_H2_LABEL);
+        header_title.get_style_context ().add_class ("title-2");
         header_title.halign = Gtk.Align.START;
         header_title.ellipsize = Pango.EllipsizeMode.END;
         header_title.margin_end = 10;
-        header_title.set_line_wrap (true);
+        header_title.wrap = true;
         header_title.hexpand = true;
 
-        color_picker = new Gtk.ColorButton.with_rgba ({ 222, 222, 222, 255 });
+        color_picker = new Gtk.ColorButton ();
+        var init_color = Gdk.RGBA ();
+        init_color.parse ("#dedede");
+        color_picker.rgba = init_color;
         color_picker.get_style_context ().add_class ("color-picker");
         color_picker.can_focus = false;
         color_picker.set_tooltip_text (_("Select connection color"));
@@ -151,15 +158,15 @@ public class Sequeler.Widgets.ConnectionDialog : Gtk.Dialog {
         header_grid.attach (header_title, 1, 0, 1, 2);
         header_grid.attach (color_picker, 2, 0, 1, 1);
 
-        body.add (header_grid);
+        body.append (header_grid);
 
         var form_grid = new Gtk.Grid ();
-        form_grid.margin = 30;
+        form_grid.margin_start = form_grid.margin_end = form_grid.margin_top = form_grid.margin_bottom = 30;
         form_grid.row_spacing = 12;
         form_grid.column_spacing = 20;
 
         var ssh_grid = new Gtk.Grid ();
-        ssh_grid.margin = 30;
+        ssh_grid.margin_start = ssh_grid.margin_end = ssh_grid.margin_top = ssh_grid.margin_bottom = 30;
         ssh_grid.row_spacing = 12;
         ssh_grid.column_spacing = 20;
 
@@ -168,15 +175,15 @@ public class Sequeler.Widgets.ConnectionDialog : Gtk.Dialog {
         ssh_switch_grid.column_spacing = 20;
         ssh_switch_grid.margin_bottom = 12;
 
-        var title_label = new Sequeler.Partials.LabelForm (_("Connection Name:"));
-        title_entry = new Sequeler.Partials.Entry (_("Connection's name"), _("New Connection"));
+        var title_label = new Query.Partials.LabelForm (_("Connection Name:"));
+        title_entry = new Query.Partials.Entry (_("Connection's name"), _("New Connection"));
         title_entry.changed.connect (() => {
             header_title.label = title_entry.text;
         });
         form_grid.attach (title_label, 0, 0, 1, 1);
         form_grid.attach (title_entry, 1, 0, 1, 1);
 
-        var db_type_label = new Sequeler.Partials.LabelForm (_("Database Type:"));
+        var db_type_label = new Query.Partials.LabelForm (_("Database Type:"));
         var list_store = new Gtk.ListStore (1, typeof (string));
 
         for (int i = 0; i < db_types.size; i++) {
@@ -198,35 +205,35 @@ public class Sequeler.Widgets.ConnectionDialog : Gtk.Dialog {
         form_grid.attach (db_type_label, 0, 1, 1, 1);
         form_grid.attach (db_type_entry, 1, 1, 1, 1);
 
-        db_host_label = new Sequeler.Partials.LabelForm (_("Host:"));
-        db_host_entry = new Sequeler.Partials.Entry ("127.0.0.1", null);
+        db_host_label = new Query.Partials.LabelForm (_("Host:"));
+        db_host_entry = new Query.Partials.Entry ("127.0.0.1", null);
 
         form_grid.attach (db_host_label, 0, 2, 1, 1);
         form_grid.attach (db_host_entry, 1, 2, 1, 1);
 
-        db_name_label = new Sequeler.Partials.LabelForm (_("Database Name:"));
-        db_name_entry = new Sequeler.Partials.Entry ("", null);
+        db_name_label = new Query.Partials.LabelForm (_("Database Name:"));
+        db_name_entry = new Query.Partials.Entry ("", null);
         db_name_entry.changed.connect (change_sensitivity);
 
         form_grid.attach (db_name_label, 0, 3, 1, 1);
         form_grid.attach (db_name_entry, 1, 3, 1, 1);
 
-        db_username_label = new Sequeler.Partials.LabelForm (_("Username:"));
-        db_username_entry = new Sequeler.Partials.Entry ("", null);
+        db_username_label = new Query.Partials.LabelForm (_("Username:"));
+        db_username_entry = new Query.Partials.Entry ("", null);
 
         form_grid.attach (db_username_label, 0, 4, 1, 1);
         form_grid.attach (db_username_entry, 1, 4, 1, 1);
 
-        db_password_label = new Sequeler.Partials.LabelForm (_("Password:"));
-        db_password_entry = new Sequeler.Partials.Entry ("", null);
+        db_password_label = new Query.Partials.LabelForm (_("Password:"));
+        db_password_entry = new Query.Partials.Entry ("", null);
         db_password_entry.visibility = false;
         db_password_entry.set_icon_from_icon_name (Gtk.EntryIconPosition.SECONDARY, "changes-prevent-symbolic");
         db_password_entry.set_icon_tooltip_text (Gtk.EntryIconPosition.SECONDARY, _("Show password"));
-        db_password_entry.icon_press.connect ((pos, event) => {
+        db_password_entry.icon_press.connect ((pos) => {
             if (pos == Gtk.EntryIconPosition.SECONDARY) {
                 db_password_entry.visibility = !db_password_entry.visibility;
             }
-             if (db_password_entry.visibility) {
+            if (db_password_entry.visibility) {
                 db_password_entry.set_icon_from_icon_name (Gtk.EntryIconPosition.SECONDARY, "changes-allow-symbolic");
                 db_password_entry.set_icon_tooltip_text (Gtk.EntryIconPosition.SECONDARY, _("Hide password"));
             } else {
@@ -238,43 +245,67 @@ public class Sequeler.Widgets.ConnectionDialog : Gtk.Dialog {
         form_grid.attach (db_password_label, 0, 5, 1, 1);
         form_grid.attach (db_password_entry, 1, 5, 1, 1);
 
-        db_port_label = new Sequeler.Partials.LabelForm (_("Port:"));
-        db_port_entry = new Sequeler.Partials.Entry ("3306", null);
+        db_port_label = new Query.Partials.LabelForm (_("Port:"));
+        db_port_entry = new Query.Partials.Entry ("3306", null);
 
         form_grid.attach (db_port_label, 0, 6, 1, 1);
         form_grid.attach (db_port_entry, 1, 6, 1, 1);
 
-        ssl_switch_label = new Sequeler.Partials.LabelForm (_("Use SSL:"));
+        ssl_switch_label = new Query.Partials.LabelForm (_("Use SSL:"));
         ssl_switch = new Gtk.Switch ();
         ssl_switch_container = new Gtk.Grid ();
-        ssl_switch_container.add (ssl_switch);
+        ssl_switch_container.attach (ssl_switch, 0, 0, 1, 1);
         ssl_switch.set_state (false);
 
         form_grid.attach (ssl_switch_label, 0, 7, 1, 1);
         form_grid.attach (ssl_switch_container, 1, 7, 1, 1);
 
-        db_file_label = new Sequeler.Partials.LabelForm (_("File Path:"));
-        db_file_entry = new Gtk.FileChooserButton (_("Select Your SQLite File\u2026"), Gtk.FileChooserAction.OPEN);
-        var filter = new Gtk.FileFilter ();
-        filter.set_filter_name ("Database File");
-        filter.add_pattern ("*.db");
-        filter.add_pattern ("*.sqlite");
-        filter.add_pattern ("*.sqlite3");
-        db_file_entry.add_filter (filter);
+        db_file_label = new Query.Partials.LabelForm (_("File Path:"));
+        db_file_entry = new Gtk.Entry ();
+        db_file_entry.hexpand = true;
+        
+        var db_file_btn = new Gtk.Button.from_icon_name ("folder-open-symbolic");
+        db_file_btn.clicked.connect (() => {
+            var chooser = new Gtk.FileChooserNative (
+                _("Select Your SQLite File"),
+                window,
+                Gtk.FileChooserAction.OPEN,
+                _("Open"),
+                _("Cancel")
+            );
+            var filter = new Gtk.FileFilter ();
+            filter.name = "Database File";
+            filter.add_pattern ("*.db");
+            filter.add_pattern ("*.sqlite");
+            filter.add_pattern ("*.sqlite3");
+            chooser.add_filter (filter);
 
-        db_file_entry.selection_changed.connect (change_sensitivity);
+            chooser.response.connect ((response_id) => {
+                if (response_id == Gtk.ResponseType.ACCEPT) {
+                    var file = chooser.get_file ();
+                    db_file_entry.text = file.get_path ();
+                    change_sensitivity ();
+                }
+                chooser.destroy ();
+            });
+            chooser.show ();
+        });
+
+        db_file_entry.changed.connect (change_sensitivity);
+
+        db_file_container = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
+        db_file_container.append (db_file_entry);
+        db_file_container.append (db_file_btn);
 
         form_grid.attach (db_file_label, 0, 7, 1, 1);
-        form_grid.attach (db_file_entry, 1, 7, 1, 1);
+        form_grid.attach (db_file_container, 1, 7, 1, 1);
         db_file_label.visible = false;
-        db_file_label.no_show_all = true;
-        db_file_entry.visible = false;
-        db_file_entry.no_show_all = true;
+        db_file_container.visible = false;
 
         ssh_switch = new Gtk.Switch ();
         ssh_switch_container = new Gtk.Grid ();
-        ssh_switch_container.add (ssh_switch);
-        ssh_switch_label = new Sequeler.Partials.LabelForm (_("Connect via SSH Tunnel:"));
+        ssh_switch_container.attach (ssh_switch, 0, 0, 1, 1);
+        ssh_switch_label = new Query.Partials.LabelForm (_("Connect via SSH Tunnel:"));
 
         ssh_switch.notify["active"].connect (() => {
             toggle_ssh_fields (ssh_switch.get_active ());
@@ -284,22 +315,22 @@ public class Sequeler.Widgets.ConnectionDialog : Gtk.Dialog {
         ssh_switch_grid.attach (ssh_switch_container, 1, 0, 1, 1);
         ssh_grid.attach (ssh_switch_grid, 0, 0, 2, 1);
 
-        ssh_host_label = new Sequeler.Partials.LabelForm (_("SSH Host:"));
-        ssh_host_entry = new Sequeler.Partials.Entry ("", null);
+        ssh_host_label = new Query.Partials.LabelForm (_("SSH Host:"));
+        ssh_host_entry = new Query.Partials.Entry ("", null);
         ssh_grid.attach (ssh_host_label, 0, 2, 1, 1);
         ssh_grid.attach (ssh_host_entry, 1, 2, 1, 1);
 
-        ssh_username_label = new Sequeler.Partials.LabelForm (_("SSH Username:"));
-        ssh_username_entry = new Sequeler.Partials.Entry ("", null);
+        ssh_username_label = new Query.Partials.LabelForm (_("SSH Username:"));
+        ssh_username_entry = new Query.Partials.Entry ("", null);
         ssh_grid.attach (ssh_username_label, 0, 3, 1, 1);
         ssh_grid.attach (ssh_username_entry, 1, 3, 1, 1);
 
-        ssh_password_label = new Sequeler.Partials.LabelForm (_("SSH Password:"));
-        ssh_password_entry = new Sequeler.Partials.Entry ("", null);
+        ssh_password_label = new Query.Partials.LabelForm (_("SSH Password:"));
+        ssh_password_entry = new Query.Partials.Entry ("", null);
         ssh_password_entry.visibility = false;
         ssh_password_entry.set_icon_from_icon_name (Gtk.EntryIconPosition.SECONDARY, "changes-prevent-symbolic");
         ssh_password_entry.set_icon_tooltip_text (Gtk.EntryIconPosition.SECONDARY, _("Show password"));
-        ssh_password_entry.icon_press.connect ((pos, event) => {
+        ssh_password_entry.icon_press.connect ((pos) => {
             if (pos == Gtk.EntryIconPosition.SECONDARY) {
                 ssh_password_entry.visibility = !ssh_password_entry.visibility;
             }
@@ -314,38 +345,81 @@ public class Sequeler.Widgets.ConnectionDialog : Gtk.Dialog {
         ssh_grid.attach (ssh_password_label, 0, 4, 1, 1);
         ssh_grid.attach (ssh_password_entry, 1, 4, 1, 1);
 
-        ssh_port_label = new Sequeler.Partials.LabelForm (_("SSH Port:"));
-        ssh_port_entry = new Sequeler.Partials.Entry (_("Optional"), null);
+        ssh_port_label = new Query.Partials.LabelForm (_("SSH Port:"));
+        ssh_port_entry = new Query.Partials.Entry (_("Optional"), null);
         ssh_grid.attach (ssh_port_label, 0, 5, 1, 1);
         ssh_grid.attach (ssh_port_entry, 1, 5, 1, 1);
 
-        ssh_identity_file_label = new Sequeler.Partials.LabelForm (_("SSH Identity"));
-        ssh_identity_file_entry = new Gtk.FileChooserButton (
-            _("Select Your Identity File\u2026"),
-            Gtk.FileChooserAction.OPEN
-        );
-        ssh_identity_file_entry.set_filename (this.get_default_ssh_identity_filename ());
-        ssh_identity_file_entry.file_set.connect (this.verify_ssh_file_entry);
-        ssh_grid.attach (ssh_identity_file_label, 0, 6, 1, 1);
-        ssh_grid.attach (ssh_identity_file_entry, 1, 6, 1, 1);
+        ssh_identity_file_label = new Query.Partials.LabelForm (_("SSH Identity"));
+        ssh_identity_file_entry = new Gtk.Entry ();
+        ssh_identity_file_entry.text = this.get_default_ssh_identity_filename ();
+        ssh_identity_file_entry.changed.connect (this.verify_ssh_file_entry);
+        
+        var ssh_identity_btn = new Gtk.Button.from_icon_name ("folder-open-symbolic");
+        ssh_identity_btn.clicked.connect (() => {
+            var chooser = new Gtk.FileChooserNative (
+                _("Select Your Identity File"),
+                window,
+                Gtk.FileChooserAction.OPEN,
+                _("Open"),
+                _("Cancel")
+            );
+            chooser.response.connect ((response_id) => {
+                if (response_id == Gtk.ResponseType.ACCEPT) {
+                    var file = chooser.get_file ();
+                    ssh_identity_file_entry.text = file.get_path ();
+                    this.verify_ssh_file_entry ();
+                }
+                chooser.destroy ();
+            });
+            chooser.show ();
+        });
 
-        ssh_pubkey_file_label = new Sequeler.Partials.LabelForm (_("SSH Public Key"));
-        ssh_pubkey_file_entry = new Gtk.FileChooserButton (
-            _("Select Your Public Key File\u2026"),
-            Gtk.FileChooserAction.OPEN
-        );
-        ssh_pubkey_file_entry.set_filename (this.get_default_ssh_pubkey_filename ());
-        ssh_pubkey_file_entry.file_set.connect (this.verify_ssh_file_entry);
+        ssh_identity_file_container = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
+        ssh_identity_file_container.append (ssh_identity_file_entry);
+        ssh_identity_file_container.append (ssh_identity_btn);
+
+        ssh_grid.attach (ssh_identity_file_label, 0, 6, 1, 1);
+        ssh_grid.attach (ssh_identity_file_container, 1, 6, 1, 1);
+
+        ssh_pubkey_file_label = new Query.Partials.LabelForm (_("SSH Public Key"));
+        ssh_pubkey_file_entry = new Gtk.Entry ();
+        ssh_pubkey_file_entry.text = this.get_default_ssh_pubkey_filename ();
+        ssh_pubkey_file_entry.changed.connect (this.verify_ssh_file_entry);
+
+        var ssh_pubkey_btn = new Gtk.Button.from_icon_name ("folder-open-symbolic");
+        ssh_pubkey_btn.clicked.connect (() => {
+            var chooser = new Gtk.FileChooserNative (
+                _("Select Your Public Key File"),
+                window,
+                Gtk.FileChooserAction.OPEN,
+                _("Open"),
+                _("Cancel")
+            );
+            chooser.response.connect ((response_id) => {
+                if (response_id == Gtk.ResponseType.ACCEPT) {
+                    var file = chooser.get_file ();
+                    ssh_pubkey_file_entry.text = file.get_path ();
+                    this.verify_ssh_file_entry ();
+                }
+                chooser.destroy ();
+            });
+            chooser.show ();
+        });
+
+        ssh_pubkey_file_container = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
+        ssh_pubkey_file_container.append (ssh_pubkey_file_entry);
+        ssh_pubkey_file_container.append (ssh_pubkey_btn);
+
         ssh_grid.attach (ssh_pubkey_file_label, 0, 7, 1, 1);
-        ssh_grid.attach (ssh_pubkey_file_entry, 1, 7, 1, 1);
+        ssh_grid.attach (ssh_pubkey_file_container, 1, 7, 1, 1);
 
         infobar_label = new Gtk.Label (infobar_label_missing_private_key);
-        infobar_label.show ();
 
         infobar = new Gtk.InfoBar ();
         infobar.message_type = Gtk.MessageType.WARNING;
         infobar.get_style_context ().add_class ("inline");
-        infobar.get_content_area ().add (infobar_label);
+        infobar.add_child (infobar_label);
         infobar.show_close_button = false;
         infobar.add_button (_("Generate SSH Key"), 0);
         infobar.revealed = false;
@@ -365,9 +439,9 @@ public class Sequeler.Widgets.ConnectionDialog : Gtk.Dialog {
         });
         ssh_grid.attach (infobar, 0, 8, 2, 1);
 
-
         var stack_grid = new Gtk.Grid ();
-        stack_grid.expand = true;
+        stack_grid.hexpand = true;
+        stack_grid.vexpand = true;
         stack_grid.margin_top = 20;
 
         var stackswitcher = new Gtk.StackSwitcher ();
@@ -375,20 +449,21 @@ public class Sequeler.Widgets.ConnectionDialog : Gtk.Dialog {
         stack_grid.attach (stackswitcher, 0, 0, 1, 1);
 
         var stack = new Gtk.Stack ();
-        stack.expand = true;
+        stack.hexpand = true;
+        stack.vexpand = true;
         stackswitcher.stack = stack;
 
         stack.add_titled (form_grid, "connection", _("Connection"));
         stack.add_titled (ssh_grid, "ssh", _("SSH Tunnel"));
         stack_grid.attach (stack, 0, 1, 1, 1);
 
-        body.add (stack_grid);
+        body.append (stack_grid);
 
         spinner = new Gtk.Spinner ();
-        response_msg = new Sequeler.Partials.ResponseMessage ();
+        response_msg = new Query.Partials.ResponseMessage ();
 
-        body.add (spinner);
-        body.add (response_msg);
+        body.append (spinner);
+        body.append (response_msg);
     }
 
     private string get_default_ssh_identity_filename () {
@@ -402,8 +477,8 @@ public class Sequeler.Widgets.ConnectionDialog : Gtk.Dialog {
     }
 
     private void verify_ssh_file_entry () {
-        keyfile2 = ssh_identity_file_entry.get_filename ();
-        keyfile1 = ssh_pubkey_file_entry.get_filename ();
+        keyfile2 = ssh_identity_file_entry.text;
+        keyfile1 = ssh_pubkey_file_entry.text;
 
         var public_key_exists = File.new_for_path (keyfile1).query_exists ();
         var private_key_exists = File.new_for_path (keyfile2).query_exists ();
@@ -428,41 +503,29 @@ public class Sequeler.Widgets.ConnectionDialog : Gtk.Dialog {
         }
 
         ssh_host_label.visible = toggle;
-        ssh_host_label.no_show_all = !toggle;
         ssh_host_entry.visible = toggle;
-        ssh_host_entry.no_show_all = !toggle;
 
         ssh_username_label.visible = toggle;
-        ssh_username_label.no_show_all = !toggle;
         ssh_username_entry.visible = toggle;
-        ssh_username_entry.no_show_all = !toggle;
 
         ssh_password_label.visible = toggle;
-        ssh_password_label.no_show_all = !toggle;
         ssh_password_entry.visible = toggle;
-        ssh_password_entry.no_show_all = !toggle;
 
         ssh_port_label.visible = toggle;
-        ssh_port_label.no_show_all = !toggle;
         ssh_port_entry.visible = toggle;
-        ssh_port_entry.no_show_all = !toggle;
 
         ssh_identity_file_label.visible = toggle;
-        ssh_identity_file_label.no_show_all = !toggle;
-        ssh_identity_file_entry.visible = toggle;
-        ssh_identity_file_entry.no_show_all = !toggle;
+        ssh_identity_file_container.visible = toggle;
 
         ssh_pubkey_file_label.visible = toggle;
-        ssh_pubkey_file_label.no_show_all = !toggle;
-        ssh_pubkey_file_entry.visible = toggle;
-        ssh_pubkey_file_entry.no_show_all = !toggle;
+        ssh_pubkey_file_container.visible = toggle;
     }
 
     private void build_actions () {
-        cancel_button = new Sequeler.Partials.ButtonClass (_("Close"), null);
-        save_button = new Sequeler.Partials.ButtonClass (_("Save Connection"), null);
-        test_button = new Sequeler.Partials.ButtonClass (_("Test Connection"), null);
-        connect_button = new Sequeler.Partials.ButtonClass (_("Connect"), "suggested-action");
+        cancel_button = new Query.Partials.ButtonClass (_("Close"), null);
+        save_button = new Query.Partials.ButtonClass (_("Save Connection"), null);
+        test_button = new Query.Partials.ButtonClass (_("Test Connection"), null);
+        connect_button = new Query.Partials.ButtonClass (_("Connect"), "suggested-action");
 
         add_action_widget (test_button, Action.TEST);
         add_action_widget (save_button, Action.SAVE);
@@ -503,17 +566,12 @@ public class Sequeler.Widgets.ConnectionDialog : Gtk.Dialog {
         db_password_entry.text = old_password != null ? old_password : "";
 
         if (update_data["file_path"] != null) {
-            db_file_entry.set_uri (update_data["file_path"]);
+            db_file_entry.text = update_data["file_path"].replace ("file://", "");
         }
 
         if (update_data["type"] == "SQLite" && update_data["file_path"] == null) {
             var update_file_path = update_data["host"] + "/" + update_data["name"] + ".db";
-
-            try {
-                db_file_entry.set_file (File.new_for_path (update_file_path));
-            } catch (Error e) {
-                write_response (e.message);
-            }
+            db_file_entry.text = update_file_path;
         }
 
         if (update_data["port"] != null) {
@@ -536,10 +594,10 @@ public class Sequeler.Widgets.ConnectionDialog : Gtk.Dialog {
             ssh_password_entry.text = (old_ssh_password != null) ? old_ssh_password : "";
             ssh_port_entry.text = (update_data["ssh_port"] != null) ? update_data["ssh_port"] : "";
             if (update_data["ssh_identity_file"] != null) {
-                ssh_identity_file_entry.set_filename (update_data["ssh_identity_file"]);
+                ssh_identity_file_entry.text = update_data["ssh_identity_file"];
             }
             if (update_data["ssh_pubkey_file"] != null) {
-                ssh_pubkey_file_entry.set_filename (update_data["ssh_pubkey_file"]);
+                ssh_pubkey_file_entry.text = update_data["ssh_pubkey_file"];
             }
         }
 
@@ -562,47 +620,31 @@ public class Sequeler.Widgets.ConnectionDialog : Gtk.Dialog {
 
     private void toggle_database_info (bool toggle) {
         db_file_label.visible = toggle;
-        db_file_label.no_show_all = !toggle;
-        db_file_entry.visible = toggle;
-        db_file_entry.no_show_all = !toggle;
+        db_file_container.visible = toggle;
 
         db_host_label.visible = !toggle;
-        db_host_label.no_show_all = toggle;
         db_host_entry.visible = !toggle;
-        db_host_entry.no_show_all = toggle;
         db_name_label.visible = !toggle;
-        db_name_label.no_show_all = toggle;
         db_name_entry.visible = !toggle;
-        db_name_entry.no_show_all = toggle;
         db_username_label.visible = !toggle;
-        db_username_label.no_show_all = toggle;
         db_username_entry.visible = !toggle;
-        db_username_entry.no_show_all = toggle;
         db_password_label.visible = !toggle;
-        db_password_label.no_show_all = toggle;
         db_password_entry.visible = !toggle;
-        db_password_entry.no_show_all = toggle;
         db_port_label.visible = !toggle;
-        db_port_label.no_show_all = toggle;
         db_port_entry.visible = !toggle;
-        db_port_entry.no_show_all = toggle;
         ssl_switch_label.visible = !toggle;
-        ssl_switch_label.no_show_all = toggle;
         ssl_switch.visible = !toggle;
-        ssl_switch.no_show_all = toggle;
 
         if (toggle) ssh_switch.active = false;
 
         ssh_switch_container.visible = !toggle;
-        ssh_switch_container.no_show_all = toggle;
         ssh_switch_label.visible = !toggle;
-        ssh_switch_label.no_show_all = toggle;
     }
 
     private void change_sensitivity () {
         if (db_type_entry.get_active () != 3
             || (db_type_entry.get_active () == 3
-            && db_file_entry.get_uri () != null)
+            && db_file_entry.text != "")
         ) {
             test_button.sensitive = true;
             connect_button.sensitive = true;
@@ -641,7 +683,7 @@ public class Sequeler.Widgets.ConnectionDialog : Gtk.Dialog {
                 if (connection_manager != null) {
                     connection_manager.ssh_tunnel_close (Log.FILE + ":" + Log.LINE.to_string ());
                 }
-                destroy ();
+                close_dialog ();
                 break;
             case Action.CONNECT:
                 if (db_types[db_type_entry.get_active ()] != "SQLite" && db_username_entry.text == "") {
@@ -672,7 +714,7 @@ public class Sequeler.Widgets.ConnectionDialog : Gtk.Dialog {
         write_response (_("Opening SSH Tunnel\u2026"));
 
         var data = package_data ();
-        connection_manager = new Sequeler.Services.ConnectionManager (window, data);
+        connection_manager = new Query.Services.ConnectionManager (window, data);
 
         if (is_real) {
             connection_manager.ssh_tunnel_ready.connect (init_connection_callback);
@@ -708,7 +750,7 @@ public class Sequeler.Widgets.ConnectionDialog : Gtk.Dialog {
         write_response (_("Testing Connection\u2026"));
 
         if (connection_manager == null) {
-            connection_manager = new Sequeler.Services.ConnectionManager (window, package_data ());
+            connection_manager = new Query.Services.ConnectionManager (window, package_data ());
         }
 
         SourceFunc callback = test_connection.callback;
@@ -752,7 +794,7 @@ public class Sequeler.Widgets.ConnectionDialog : Gtk.Dialog {
         write_response (_("Connecting\u2026"));
 
         if (connection_manager == null) {
-            connection_manager = new Sequeler.Services.ConnectionManager (window, data);
+            connection_manager = new Query.Services.ConnectionManager (window, data);
         }
 
         try {
@@ -778,7 +820,7 @@ public class Sequeler.Widgets.ConnectionDialog : Gtk.Dialog {
         window.data_manager.data = data;
         yield window.main.connection_opened (connection_manager);
 
-        destroy ();
+        close_dialog ();
     }
 
     private Gee.HashMap<string, string> package_data () {
@@ -790,7 +832,7 @@ public class Sequeler.Widgets.ConnectionDialog : Gtk.Dialog {
         packaged_data.set ("type", db_types[db_type_entry.get_active ()]);
         packaged_data.set ("host", db_host_entry.text);
         packaged_data.set ("name", db_name_entry.text);
-        packaged_data.set ("file_path", db_file_entry.get_uri () != null ? db_file_entry.get_uri () : "");
+        packaged_data.set ("file_path", db_file_entry.text != "" ? "file://" + db_file_entry.text : "");
         packaged_data.set ("username", db_username_entry.text);
         packaged_data.set ("password", db_password_entry.text);
         packaged_data.set ("port", db_port_entry.text);
@@ -800,8 +842,8 @@ public class Sequeler.Widgets.ConnectionDialog : Gtk.Dialog {
         packaged_data.set ("ssh_username", ssh_switch.active ? ssh_username_entry.text : "");
         packaged_data.set ("ssh_password", ssh_switch.active ? ssh_password_entry.text : "");
         packaged_data.set ("ssh_port", ssh_switch.active ? ssh_port_entry.text : "");
-        packaged_data.set ("ssh_identity_file", ssh_identity_file_entry.get_filename () ?? "");
-        packaged_data.set ("ssh_pubkey_file", ssh_pubkey_file_entry.get_filename () ?? "");
+        packaged_data.set ("ssh_identity_file", ssh_identity_file_entry.text);
+        packaged_data.set ("ssh_pubkey_file", ssh_pubkey_file_entry.text);
 
         packaged_data.set ("use_ssl", ssl_switch.active.to_string ());
 
@@ -817,6 +859,13 @@ public class Sequeler.Widgets.ConnectionDialog : Gtk.Dialog {
         }
 
         spinner.stop ();
+    }
+
+    private void close_dialog () {
+        if (window != null && window.connection_dialog == this) {
+            window.connection_dialog = null;
+        }
+        destroy ();
     }
 
     public void write_response (string? response_text) {

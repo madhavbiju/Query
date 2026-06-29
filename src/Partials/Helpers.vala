@@ -19,7 +19,7 @@
 * Authored by: Alessandro "Alecaddd" Castellani <castellani.ale@gmail.com>
 */
 
-namespace Sequeler.Partials {
+namespace Query.Partials {
     public class TitleBar : Gtk.Grid {
         public TitleBar (string text) {
             get_style_context ().add_class ("library-titlebar");
@@ -27,21 +27,33 @@ namespace Sequeler.Partials {
             var title = new Gtk.Label (text);
             title.get_style_context ().add_class ("h4");
             title.halign = Gtk.Align.CENTER;
-            title.margin = 4;
+            title.margin_top = 4;
+            title.margin_bottom = 4;
+            title.margin_start = 4;
+            title.margin_end = 4;
             title.hexpand = true;
 
-            this.add (title);
+            this.attach (title, 0, 0, 1, 1);
         }
     }
 
-    public class ResponseMessage : Gtk.Label {
+    public class ResponseMessage : Gtk.Box {
+        private Gtk.Label _label_widget;
+        public string? label {
+            get { return _label_widget.label; }
+            set { _label_widget.label = value; }
+        }
         public ResponseMessage () {
-            get_style_context ().add_class ("h4");
-            halign = Gtk.Align.CENTER;
-            valign = Gtk.Align.CENTER;
-            justify = Gtk.Justification.CENTER;
-            set_line_wrap (true);
-            margin_bottom = 10;
+            Object (orientation: Gtk.Orientation.HORIZONTAL);
+            _label_widget = new Gtk.Label ("");
+            _label_widget.get_style_context ().add_class ("h4");
+            _label_widget.halign = Gtk.Align.CENTER;
+            _label_widget.valign = Gtk.Align.CENTER;
+            _label_widget.justify = Gtk.Justification.CENTER;
+            _label_widget.wrap = true;
+            _label_widget.margin_bottom = 10;
+            _label_widget.hexpand = true;
+            append (_label_widget);
         }
     }
 
@@ -85,35 +97,41 @@ namespace Sequeler.Partials {
             title.margin_end = 6;
             title.hexpand = true;
 
-            this.add (title);
+            this.attach (title, 0, 0, 1, 1);
         }
     }
 
-    public class LabelForm : Gtk.Label {
+    public class LabelForm : Gtk.Box {
+        private Gtk.Label _label_widget;
+        public string? label {
+            get { return _label_widget.label; }
+            set { _label_widget.label = value; }
+        }
         public LabelForm (string text) {
-            label = text;
+            Object (orientation: Gtk.Orientation.HORIZONTAL);
+            _label_widget = new Gtk.Label (text);
             halign = Gtk.Align.END;
+            append (_label_widget);
         }
     }
 
     class UrlButton : Gtk.Button {
         public UrlButton (string label, string uri, string icon_name) {
-            get_style_context ().add_class (Granite.STYLE_CLASS_ACCENT);
-            get_style_context ().add_class (Gtk.STYLE_CLASS_FLAT);
+            get_style_context ().add_class ("accent");
+            get_style_context ().add_class ("flat");
             tooltip_text = uri;
 
-            var icon = new Gtk.Image.from_icon_name (icon_name, Gtk.IconSize.SMALL_TOOLBAR);
+            var icon = new Gtk.Image.from_icon_name (icon_name);
             icon.valign = Gtk.Align.CENTER;
 
             var title = new Gtk.Label (label);
             title.ellipsize = Pango.EllipsizeMode.END;
 
-            var grid = new Gtk.Grid ();
-            grid.column_spacing = 6;
-            grid.add (icon);
-            grid.add (title);
+            var box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
+            box.append (icon);
+            box.append (title);
 
-            add (grid);
+            set_child (box);
 
             clicked.connect (() => {
                 try {
@@ -127,13 +145,18 @@ namespace Sequeler.Partials {
 
     public class RunQueryButton : Gtk.Button {
         public RunQueryButton () {
-            set_label (_("Run Query"));
             get_style_context ().add_class ("suggested-action");
             get_style_context ().add_class ("notebook-temp-fix");
-            always_show_image = true;
-            image = new Gtk.Image.from_icon_name ("media-playback-start-symbolic", Gtk.IconSize.BUTTON);
+            
+            var box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
+            var image = new Gtk.Image.from_icon_name ("media-playback-start-symbolic");
             image.valign = Gtk.Align.CENTER;
-            tooltip_markup = Granite.markup_accel_tooltip ({"<Control>Return"}, _("Run Query"));
+            var label = new Gtk.Label (_("Run Query"));
+            box.append (image);
+            box.append (label);
+            set_child (box);
+
+            tooltip_markup = "%s (<b>Ctrl+Enter</b>)".printf (_("Run Query"));
         }
     }
 

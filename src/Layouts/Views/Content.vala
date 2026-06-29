@@ -19,8 +19,8 @@
 * Authored by: Alessandro "Alecaddd" Castellani <castellani.ale@gmail.com>
 */
 
-public class Sequeler.Layouts.Views.Content : Gtk.Grid {
-    public weak Sequeler.Window window { get; construct; }
+public class Query.Layouts.Views.Content : Gtk.Box {
+    public weak global::Query.Window window { get; construct; }
 
     public Gtk.Stack stack;
     private Gda.DataModel? table_content;
@@ -31,8 +31,8 @@ public class Sequeler.Layouts.Views.Content : Gtk.Grid {
 
     private Gtk.Button pages_button;
     private Gtk.SpinButton pages_entry;
-    private Sequeler.Partials.HeaderBarButton page_prev_btn;
-    private Sequeler.Partials.HeaderBarButton page_next_btn;
+    private global::Query.Partials.HeaderBarButton page_prev_btn;
+    private global::Query.Partials.HeaderBarButton page_next_btn;
     private int tot_pages { get; set; default = 0; }
     private int current_page { get; set; default = 1; }
     private bool reloading { get; set; default = false; }
@@ -56,7 +56,7 @@ public class Sequeler.Layouts.Views.Content : Gtk.Grid {
     private string? sortby = null;
     private string sort = "ASC";
 
-    public Content (Sequeler.Window main_window) {
+    public Content (global::Query.Window main_window) {
         Object (
             orientation: Gtk.Orientation.VERTICAL,
             window: main_window
@@ -65,13 +65,15 @@ public class Sequeler.Layouts.Views.Content : Gtk.Grid {
 
     construct {
         scroll_grid = new Gtk.Grid ();
-        scroll_grid.expand = true;
+        scroll_grid.hexpand = true;
+        scroll_grid.vexpand = true;
 
-        scroll = new Gtk.ScrolledWindow (null, null);
+        scroll = new Gtk.ScrolledWindow ();
         scroll.hscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
         scroll.vscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
-        scroll.expand = true;
-        scroll_grid.add (scroll);
+        scroll.hexpand = true;
+        scroll.vexpand = true;
+        scroll_grid.attach (scroll, 0, 0, 1, 1);
 
         var info_bar = new Gtk.Grid ();
         info_bar.get_style_context ().add_class ("library-toolbar");
@@ -86,7 +88,10 @@ public class Sequeler.Layouts.Views.Content : Gtk.Grid {
         spinner.halign = Gtk.Align.CENTER;
         spinner.valign = Gtk.Align.CENTER;
 
-        var welcome = new Granite.Widgets.Welcome (_("Select Table"), _("Select a table from the left sidebar to activate this view."));
+        var welcome = new Adw.StatusPage ();
+        welcome.title = _("Select Table");
+        welcome.description = _("Select a table from the left sidebar to activate this view.");
+        welcome.icon_name = "office-database";
 
         stack = new Gtk.Stack ();
         stack.hexpand = true;
@@ -95,8 +100,8 @@ public class Sequeler.Layouts.Views.Content : Gtk.Grid {
         stack.add_named (spinner, "spinner");
         stack.add_named (scroll_grid, "list");
 
-        attach (stack, 0, 0, 1, 1);
-        attach (info_bar, 0, 1, 1, 1);
+        append (stack);
+        append (info_bar);
 
         placeholder ();
     }
@@ -119,23 +124,23 @@ public class Sequeler.Layouts.Views.Content : Gtk.Grid {
         var page_grid = new Gtk.Grid ();
         page_grid.valign = Gtk.Align.CENTER;
 
-        page_prev_btn = new Sequeler.Partials.HeaderBarButton ("go-previous-symbolic", _("Previous Page"));
+        page_prev_btn = new global::Query.Partials.HeaderBarButton ("go-previous-symbolic", _("Previous Page"));
         page_prev_btn.clicked.connect (go_prev_page);
         page_prev_btn.halign = Gtk.Align.START;
         page_prev_btn.sensitive = false;
 
-        page_next_btn = new Sequeler.Partials.HeaderBarButton ("go-next-symbolic", _("Next Page"));
+        page_next_btn = new global::Query.Partials.HeaderBarButton ("go-next-symbolic", _("Next Page"));
         page_next_btn.clicked.connect (go_next_page);
         page_next_btn.halign = Gtk.Align.END;
         page_next_btn.sensitive = false;
 
         pages_button = new Gtk.Button.with_label (_("%d Pages").printf (tot_pages));
         pages_button.can_focus = false;
-        pages_button.get_style_context ().add_class (Gtk.STYLE_CLASS_FLAT);
+        pages_button.get_style_context ().add_class ("flat");
         pages_button.set_tooltip_text (_("Jump to page…"));
 
         pages_entry = new Gtk.SpinButton.with_range (0, 0, 1);
-        pages_entry.margin = 3;
+        pages_entry.margin_top = pages_entry.margin_bottom = pages_entry.margin_start = pages_entry.margin_end = 3;
         pages_entry.value_changed.connect (() => {
             if (pages_entry.get_value_as_int () > tot_pages) {
                 return;
@@ -144,12 +149,12 @@ public class Sequeler.Layouts.Views.Content : Gtk.Grid {
             reload_results ();
         });
 
-        var pages_popover = new Gtk.Popover (pages_button);
-        pages_popover.add (pages_entry);
+        var pages_popover = new Gtk.Popover ();
+        pages_popover.set_parent (pages_button);
+        pages_popover.set_child (pages_entry);
 
         pages_button.clicked.connect (() => {
             pages_popover.popup ();
-            pages_popover.show_all ();
         });
 
         page_grid.attach (page_prev_btn, 0, 0, 1, 1);
@@ -189,7 +194,7 @@ public class Sequeler.Layouts.Views.Content : Gtk.Grid {
     }
 
     private Gtk.Button build_reload_btn () {
-        var reload_btn = new Sequeler.Partials.HeaderBarButton ("view-refresh-symbolic", _("Reload Results"));
+        var reload_btn = new global::Query.Partials.HeaderBarButton ("view-refresh-symbolic", _("Reload Results"));
         reload_btn.clicked.connect (reload_results);
         reload_btn.halign = Gtk.Align.END;
 
@@ -203,18 +208,17 @@ public class Sequeler.Layouts.Views.Content : Gtk.Grid {
 
         scroll.destroy ();
 
-        scroll = new Gtk.ScrolledWindow (null, null);
+        scroll = new Gtk.ScrolledWindow ();
         scroll.hscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
         scroll.vscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
-        scroll.expand = true;
+        scroll.hexpand = true;
+        scroll.vexpand = true;
 
-        scroll_grid.add (scroll);
+        scroll_grid.attach (scroll, 0, 0, 1, 1);
     }
 
     public async void reset () {
-        if (scroll.get_child () != null) {
-            scroll.remove (scroll.get_child ());
-        }
+        scroll.set_child (null);
 
         result_message.label = _("No Results Available");
         table_name = "";
@@ -222,7 +226,7 @@ public class Sequeler.Layouts.Views.Content : Gtk.Grid {
         placeholder ();
     }
 
-    public void fill (string? table, string? db_name = null, string? count = null) {
+    public void fill (string? table, string? db_name = null, int? count = 0) {
         if (table == null) {
             return;
         }
@@ -237,7 +241,7 @@ public class Sequeler.Layouts.Views.Content : Gtk.Grid {
 
         table_name = table;
         database = db_name;
-        table_count = count != null ? int.parse (count) : 0;
+        table_count = count;
 
         tot_pages = 0;
         current_page = 1;
@@ -270,7 +274,7 @@ public class Sequeler.Layouts.Views.Content : Gtk.Grid {
             return;
         }
 
-        var result_data = new Sequeler.Partials.TreeBuilder (
+        var result_data = new global::Query.Partials.TreeBuilder (
             table_content, window, settings.limit_results, current_page, sortby, sort);
         build_signals (result_data);
         result_message.label = _("%d Entries").printf (table_count);
@@ -278,8 +282,7 @@ public class Sequeler.Layouts.Views.Content : Gtk.Grid {
         yield clear ();
         update_pagination ();
 
-        scroll.add (result_data);
-        scroll.show_all ();
+        scroll.set_child (result_data);
         reloading = false;
 
         stop_spinner ();
@@ -298,7 +301,7 @@ public class Sequeler.Layouts.Views.Content : Gtk.Grid {
         return result;
     }
 
-    private void build_signals (Sequeler.Partials.TreeBuilder tree) {
+    private void build_signals (global::Query.Partials.TreeBuilder tree) {
         tree.sortby_column.connect ((column, direction) => {
             sortby = column;
             sort = direction;
