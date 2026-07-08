@@ -34,7 +34,7 @@ public class Query.Layouts.Welcome : Gtk.Box {
         var status_page = new Adw.StatusPage ();
         status_page.title = _("Welcome to Query");
         status_page.description = _("Connect to Any Local or Remote Database.");
-        status_page.icon_name = "office-database";
+        status_page.icon_name = "network-server-symbolic";
 
         var box = new Gtk.Box (Gtk.Orientation.VERTICAL, 12);
         box.halign = Gtk.Align.CENTER;
@@ -47,19 +47,19 @@ public class Query.Layouts.Welcome : Gtk.Box {
         var row0 = new Adw.ActionRow ();
         row0.title = _("Add a New Database");
         row0.subtitle = _("Connect to a Database and Save It in Your Library");
-        row0.add_prefix (new Gtk.Image.from_icon_name ("bookmark-new"));
+        row0.add_prefix (new Gtk.Image.from_icon_name ("bookmark-new-symbolic"));
         row0.activatable = true;
 
         var row1 = new Adw.ActionRow ();
         row1.title = _("New Window");
         row1.subtitle = _("Open a New Query Window");
-        row1.add_prefix (new Gtk.Image.from_icon_name ("window-new"));
+        row1.add_prefix (new Gtk.Image.from_icon_name ("window-new-symbolic"));
         row1.activatable = true;
 
         var row2 = new Adw.ActionRow ();
         row2.title = _("Import Connections");
         row2.subtitle = _("Import Previously Exported Query Connections");
-        row2.add_prefix (new Gtk.Image.from_icon_name ("folder-download"));
+        row2.add_prefix (new Gtk.Image.from_icon_name ("folder-download-symbolic"));
         row2.activatable = true;
 
         list_box.append (row0);

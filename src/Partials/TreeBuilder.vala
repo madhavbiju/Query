@@ -29,56 +29,7 @@ public class Query.RowObject : Object {
     }
 }
 
-public class Query.Partials.TreeBuilder : Gtk.Box, Gtk.Scrollable {
-    // Implement Gtk.Scrollable by forwarding properties to column_view
-    private Gtk.Adjustment _hadjustment;
-    public Gtk.Adjustment hadjustment {
-        get { return _hadjustment; }
-        set construct {
-            _hadjustment = value;
-            if (column_view != null) {
-                column_view.hadjustment = value;
-            }
-        }
-    }
-
-    private Gtk.ScrollablePolicy _hscroll_policy;
-    public Gtk.ScrollablePolicy hscroll_policy {
-        get { return _hscroll_policy; }
-        set {
-            _hscroll_policy = value;
-            if (column_view != null) {
-                column_view.hscroll_policy = value;
-            }
-        }
-    }
-
-    private Gtk.Adjustment _vadjustment;
-    public Gtk.Adjustment vadjustment {
-        get { return _vadjustment; }
-        set construct {
-            _vadjustment = value;
-            if (column_view != null) {
-                column_view.vadjustment = value;
-            }
-        }
-    }
-
-    private Gtk.ScrollablePolicy _vscroll_policy;
-    public Gtk.ScrollablePolicy vscroll_policy {
-        get { return _vscroll_policy; }
-        set {
-            _vscroll_policy = value;
-            if (column_view != null) {
-                column_view.vscroll_policy = value;
-            }
-        }
-    }
-
-    public bool get_border (out Gtk.Border border) {
-        return column_view.get_border (out border);
-    }
-
+public class Query.Partials.TreeBuilder : Object {
     public weak Query.Window window { get; construct; }
     public Gda.DataModel data { get; construct; }
     public int per_page { get; construct; }
@@ -106,7 +57,6 @@ public class Query.Partials.TreeBuilder : Gtk.Box, Gtk.Scrollable {
         string? sortby = null, string sort = "ASC"
     ) {
         Object (
-            orientation: Gtk.Orientation.VERTICAL,
             window: main_window,
             data: response,
             per_page: per_page,
@@ -120,17 +70,6 @@ public class Query.Partials.TreeBuilder : Gtk.Box, Gtk.Scrollable {
         column_view = new Gtk.ColumnView (null);
         column_view.hexpand = true;
         column_view.vexpand = true;
-        this.append (column_view);
-
-        // Forward initial adjustments if any
-        if (_hadjustment != null) {
-            column_view.hadjustment = _hadjustment;
-        }
-        column_view.hscroll_policy = _hscroll_policy;
-        if (_vadjustment != null) {
-            column_view.vadjustment = _vadjustment;
-        }
-        column_view.vscroll_policy = _vscroll_policy;
 
         // Use modern Libadwaita/GTK4 visual row styling
         column_view.add_css_class ("striped");

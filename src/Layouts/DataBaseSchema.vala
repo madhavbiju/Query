@@ -22,20 +22,13 @@
 public class Query.Layouts.DataBaseSchema : Gtk.Grid {
     public weak Query.Window window { get; construct; }
 
-    public Gtk.ListStore schema_list;
-    public Gtk.ComboBox schema_list_combo;
-    public Gtk.TreeIter iter;
-    private bool reloading { get; set; default = false;}
-
-    public Gee.HashMap<int, string> schemas;
-    private ulong handler_id = 0;
+    private bool reloading { get; set; default = false; }
 
     public Gtk.Stack stack;
     public Gtk.ScrolledWindow scroll;
     private Gda.DataModel? schema_table;
     public Gtk.ListBox source_list;
 
-    private Gtk.Grid toolbar;
     private Gtk.Spinner spinner;
     public Gtk.Revealer revealer;
     public Gtk.SearchEntry search;
@@ -43,11 +36,7 @@ public class Query.Layouts.DataBaseSchema : Gtk.Grid {
 
     private Gtk.Grid main_grid;
     private Gtk.Revealer main_revealer;
-    private Query.Partials.DataBasePanel db_panel;
-
-    enum Column {
-        SCHEMAS
-    }
+    public Query.Partials.DataBasePanel? db_dialog = null;
 
     public DataBaseSchema (Query.Window main_window) {
         Object (
@@ -58,68 +47,52 @@ public class Query.Layouts.DataBaseSchema : Gtk.Grid {
     }
 
     construct {
-        var dropdown_area = new Gtk.Grid ();
-        dropdown_area.column_homogeneous = false;
-        dropdown_area.get_style_context ().add_class ("library-titlebar");
-
-        var cell = new Gtk.CellRendererText ();
-
-        schema_list = new Gtk.ListStore (1, typeof (string));
-
-        schema_list_combo = new Gtk.ComboBox.with_model (schema_list);
-        schema_list_combo.hexpand = true;
-        schema_list_combo.pack_start (cell, false);
-        schema_list_combo.set_attributes (cell, "text", Column.SCHEMAS);
-
-        schema_list_combo.margin_top = schema_list_combo.margin_bottom = 9;
-        schema_list_combo.margin_start = 9;
-
-        reset_schema_combo.begin ();
-
-        var search_btn = new Query.Partials.HeaderBarButton ("system-search-symbolic", _("Search Tables"));
-        search_btn.valign = Gtk.Align.CENTER;
-        search_btn.clicked.connect (toggle_search_tables);
-
-        dropdown_area.attach (schema_list_combo, 0, 0, 1, 1);
-        dropdown_area.attach (search_btn, 1, 0, 1, 1);
-
         revealer = new Gtk.Revealer ();
         revealer.hexpand = true;
         revealer.reveal_child = false;
 
         search = new Gtk.SearchEntry ();
-        search.placeholder_text = _("Search Tables\u2026");
+        search.placeholder_text = _("Search Tables…");
         search.hexpand = true;
         search.margin_top = search.margin_bottom = search.margin_start = search.margin_end = 9;
         search.search_changed.connect (on_search_tables);
-
         revealer.set_child (search);
 
+        var tables_header = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
+        tables_header.margin_top = 12;
+        tables_header.margin_bottom = 6;
+        tables_header.margin_start = 12;
+        tables_header.margin_end = 12;
+
+        var tables_label = new Gtk.Label (_("Tables"));
+        tables_label.halign = Gtk.Align.START;
+        tables_label.hexpand = true;
+        tables_label.get_style_context ().add_class ("dim-label");
+
+        var add_table_btn = new Gtk.Button.from_icon_name ("list-add-symbolic");
+        add_table_btn.get_style_context ().add_class ("flat");
+        add_table_btn.tooltip_text = _("Add Table");
+        add_table_btn.sensitive = false;
+
+        var search_toggle_btn = new Gtk.Button.from_icon_name ("edit-find-symbolic");
+        search_toggle_btn.get_style_context ().add_class ("flat");
+        search_toggle_btn.tooltip_text = _("Search Tables");
+        search_toggle_btn.clicked.connect (toggle_search_tables);
+
+        tables_header.append (tables_label);
+        tables_header.append (add_table_btn);
+        tables_header.append (search_toggle_btn);
+
         scroll = new Gtk.ScrolledWindow ();
-        scroll.hscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
+        scroll.hscrollbar_policy = Gtk.PolicyType.NEVER;
         scroll.vscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
         scroll.vexpand = true;
-
-        toolbar = new Gtk.Grid ();
-        toolbar.get_style_context ().add_class ("library-toolbar");
-
-        var reload_btn = new Query.Partials.HeaderBarButton ("view-refresh-symbolic", _("Reload Tables"));
-        reload_btn.clicked.connect (reload_schema);
-        reload_btn.hexpand = true;
-        reload_btn.halign = Gtk.Align.START;
-
-        var add_table_btn = new Query.Partials.HeaderBarButton ("list-add-symbolic", _("Add Table"));
-        add_table_btn.sensitive = false;
 
         spinner = new Gtk.Spinner ();
         spinner.hexpand = true;
         spinner.vexpand = true;
         spinner.halign = Gtk.Align.CENTER;
         spinner.valign = Gtk.Align.CENTER;
-
-        toolbar.attach (add_table_btn, 0, 0, 1, 1);
-        toolbar.attach (new Gtk.Separator (Gtk.Orientation.VERTICAL), 1, 0, 1, 1);
-        toolbar.attach (reload_btn, 2, 0, 1, 1);
 
         stack = new Gtk.Stack ();
         stack.hexpand = true;
@@ -128,23 +101,16 @@ public class Query.Layouts.DataBaseSchema : Gtk.Grid {
         stack.add_named (spinner, "spinner");
 
         main_grid = new Gtk.Grid ();
-        main_grid.attach (dropdown_area, 0, 0, 1, 1);
+        main_grid.attach (tables_header, 0, 0, 1, 1);
         main_grid.attach (revealer, 0, 1, 1, 1);
         main_grid.attach (stack, 0, 2, 1, 2);
-        main_grid.attach (toolbar, 0, 4, 1, 1);
 
         main_revealer = new Gtk.Revealer ();
         main_revealer.reveal_child = true;
         main_revealer.transition_type = Gtk.RevealerTransitionType.CROSSFADE;
         main_revealer.set_child (main_grid);
 
-        db_panel = new Query.Partials.DataBasePanel (window);
-
-        var overlay = new Gtk.Overlay ();
-        overlay.add_overlay (db_panel);
-        overlay.set_child (main_revealer);
-
-        attach (overlay, 0, 0, 1, 1);
+        attach (main_revealer, 0, 0, 1, 1);
     }
 
     public void start_spinner () {
@@ -158,27 +124,24 @@ public class Query.Layouts.DataBaseSchema : Gtk.Grid {
     }
 
     private async void reset_schema_combo () {
-        if (handler_id > 0) {
-            schema_list_combo.disconnect (handler_id);
+        window.headerbar.database_selector.clear ();
+        window.headerbar.database_selector.update_active_db (_("- Select Database -"));
+        window.headerbar.database_selector.sensitive = false;
+    }
+
+    public void on_database_changed (string db_name) {
+        if (db_name == _("- Select Database -") || db_name == "") {
+            return;
         }
-
-        schema_list.clear ();
-        schema_list.append (out iter);
-        schema_list.set (iter, Column.SCHEMAS, _("- Select Database -"));
-        schema_list_combo.set_active (0);
-        schema_list_combo.sensitive = false;
-
-        handler_id = schema_list_combo.changed.connect (() => {
-            if (schema_list_combo.get_active () == 0) {
-                return;
-            }
-            start_spinner ();
-            init_populate_schema.begin (null);
-        });
+        start_spinner ();
+        init_populate_schema.begin (null);
     }
 
     public async void init_populate_schema (Gda.DataModel? schema) {
-        var database = window.data_manager.data["type"] == "SQLite" ? null : schemas[schema_list_combo.get_active ()];
+        var database = window.data_manager.data["type"] == "SQLite" ? null : window.headerbar.database_selector.active_db;
+        if (database == _("- Select Database -") || database == "") {
+            database = null;
+        }
 
         yield populate_schema (database, schema);
     }
@@ -215,34 +178,28 @@ public class Query.Layouts.DataBaseSchema : Gtk.Grid {
             return;
         }
 
-        schemas = new Gee.HashMap<int, string> ();
-        int i = 1;
+        window.headerbar.database_selector.clear ();
         while (_iter.move_next ()) {
-            schema_list.append (out iter);
-            schema_list.set (iter, Column.SCHEMAS, _iter.get_value_at (0).get_string ());
-            schemas.set (i, _iter.get_value_at (0).get_string ());
-            i++;
+            string db_name = _iter.get_value_at (0).get_string ();
+            window.headerbar.database_selector.append_db (db_name);
         }
+
         if (window.data_manager.data["type"] != "PostgreSQL") {
-            schema_list_combo.sensitive = true;
+            window.headerbar.database_selector.sensitive = true;
         }
 
         if (window.data_manager.data["type"] == "PostgreSQL") {
-            foreach (var entry in schemas.entries) {
-                if ("public" == entry.value) {
-                    schema_list_combo.set_active (entry.key);
-                }
-            }
+            window.headerbar.database_selector.select_db ("public");
+            yield init_populate_schema (null);
             reloading = false;
             return;
         }
 
         if (window.data_manager.data["name"] != "") {
-            foreach (var entry in schemas.entries) {
-                if (window.data_manager.data["name"] == entry.value) {
-                    schema_list_combo.set_active (entry.key);
-                }
-            }
+            window.headerbar.database_selector.select_db (window.data_manager.data["name"]);
+            yield init_populate_schema (null);
+        } else {
+            stop_spinner ();
         }
 
         reloading = false;
@@ -263,18 +220,18 @@ public class Query.Layouts.DataBaseSchema : Gtk.Grid {
     }
 
     public async void populate_schema (string? database, Gda.DataModel? schema) {
-        yield clear_views ();
-
         if (database != null && window.data_manager.data["name"] != database && window.data_manager.data["type"] != "PostgreSQL") {
             window.data_manager.data["name"] = database;
             yield update_connection ();
             return;
         }
 
-        if (database == null && window.data_manager.data["type"] == "SQLite" && schema != null) {
-            schema_table = schema;
-        } else {
+        yield clear_views ();
+
+        if (window.data_manager.data["type"] != "SQLite") {
             yield get_schema_table (database);
+        } else {
+            schema_table = schema;
         }
 
         if (schema_table == null) {
@@ -286,17 +243,10 @@ public class Query.Layouts.DataBaseSchema : Gtk.Grid {
 
         var content_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 6);
 
-        var category_label = new Gtk.Label (_("TABLES"));
-        category_label.halign = Gtk.Align.START;
-        category_label.margin_start = 12;
-        category_label.margin_top = 12;
-        category_label.margin_bottom = 6;
-        category_label.get_style_context ().add_class ("dim-label");
-
         source_list = new Gtk.ListBox ();
+        source_list.get_style_context ().add_class ("navigation-sidebar");
         source_list.set_filter_func (source_list_visible_func);
 
-        content_box.append (category_label);
         content_box.append (source_list);
 
         Gda.DataModelIter _iter = schema_table.create_iter ();
@@ -305,7 +255,6 @@ public class Query.Layouts.DataBaseSchema : Gtk.Grid {
         while (_iter.move_next ()) {
             var item = new Query.Partials.DataBaseTable (_iter.get_value_at (0).get_string (), source_list);
 
-            // Get the table rows count with an extra query for SQLite
             if (window.data_manager.data["type"] == "SQLite") {
                 var table_count = yield get_table_count (item.name);
                 Gda.DataModelIter count_iter = table_count.create_iter ();
@@ -315,7 +264,17 @@ public class Query.Layouts.DataBaseSchema : Gtk.Grid {
                     item.badge = count.to_string ();
                 }
             } else {
-                count = (int) _iter.get_value_at (1).get_long ();
+                var raw_val = _iter.get_value_at (1);
+                if (raw_val != null) {
+                    var content_str = raw_val.strdup_contents ();
+                    if (content_str != "NULL" && content_str != "") {
+                        count = (int) double.parse (content_str);
+                    } else {
+                        count = 0;
+                    }
+                } else {
+                    count = 0;
+                }
                 item.badge = count.to_string ();
             }
 
@@ -340,19 +299,10 @@ public class Query.Layouts.DataBaseSchema : Gtk.Grid {
 
             var item = row as Query.Partials.DataBaseTable;
 
-            var active_name = window.main.database_view.stack.visible_child_name;
-
-            if (active_name == "structure") {
-                window.main.database_view.structure.fill (item.name, database);
-            }
-
-            if (active_name == "content") {
-                window.main.database_view.content.fill (item.name, database, 0);
-            }
-
-            if (active_name == "relations") {
-                window.main.database_view.relations.fill (item.name, database);
-            }
+            int table_count = (item.badge != null && item.badge != "") ? int.parse (item.badge) : 0;
+            window.main.database_view.structure.fill (item.name, database);
+            window.main.database_view.content.fill (item.name, database, table_count);
+            window.main.database_view.relations.fill (item.name, database);
         });
 
         window.main.database_view.structure.database = database;
@@ -378,7 +328,7 @@ public class Query.Layouts.DataBaseSchema : Gtk.Grid {
             return;
         }
 
-        schema_list_combo.sensitive = false;
+        window.headerbar.database_selector.sensitive = false;
 
         scroll.set_child (null);
 
@@ -445,20 +395,32 @@ public class Query.Layouts.DataBaseSchema : Gtk.Grid {
     }
 
     public void show_database_panel () {
-        db_panel.new_database ();
-        main_revealer.reveal_child = false;
-        db_panel.reveal = true;
+        if (db_dialog == null) {
+            db_dialog = new Query.Partials.DataBasePanel (window);
+            db_dialog.new_database ();
+            db_dialog.closed.connect (() => {
+                db_dialog = null;
+            });
+            db_dialog.present (window);
+        }
     }
 
     public void hide_database_panel () {
-        main_revealer.reveal_child = true;
-        db_panel.reveal = false;
+        if (db_dialog != null) {
+            db_dialog.close ();
+            db_dialog = null;
+        }
     }
 
     public void edit_database_name () {
-        db_panel.edit_database (schemas[schema_list_combo.get_active ()]);
-        main_revealer.reveal_child = false;
-        db_panel.reveal = true;
+        if (db_dialog == null) {
+            db_dialog = new Query.Partials.DataBasePanel (window);
+            db_dialog.edit_database (window.headerbar.database_selector.active_db);
+            db_dialog.closed.connect (() => {
+                db_dialog = null;
+            });
+            db_dialog.present (window);
+        }
     }
 
     public async void create_database (string name) {
@@ -476,10 +438,8 @@ public class Query.Layouts.DataBaseSchema : Gtk.Grid {
     }
 
     public async void edit_database (string name) {
-        var current_db = schemas[schema_list_combo.get_active ()];
+        var current_db = window.headerbar.database_selector.active_db;
 
-        // Renaming a database is tricky as we can't simply update its name.
-        // We need to first create a new database with the chosen name.
         var query = (window.main.connection_manager.db_type as DataBaseType).create_database (name);
 
         var result = yield window.main.connection_manager.init_query (query);
@@ -488,7 +448,6 @@ public class Query.Layouts.DataBaseSchema : Gtk.Grid {
             return;
         }
 
-        // Then, we need to loop through all the tables and attach them to the new database.
         if (source_list != null) {
             Gtk.Widget? child = source_list.get_first_child ();
             while (child != null) {
@@ -510,12 +469,10 @@ public class Query.Layouts.DataBaseSchema : Gtk.Grid {
             }
         }
 
-        // Delete the old database.
         yield window.main.connection_manager.init_query (
             (window.main.connection_manager.db_type as DataBaseType).delete_database (current_db)
         );
 
-        // Update the DataManager to use the newly created database.
         window.data_manager.data["name"] = name;
 
         yield update_connection ();
@@ -526,12 +483,12 @@ public class Query.Layouts.DataBaseSchema : Gtk.Grid {
     public async void delete_database () {
         yield window.main.connection_manager.init_query (
             (window.main.connection_manager.db_type as DataBaseType).delete_database (
-                schemas[schema_list_combo.get_active ()]
+                window.headerbar.database_selector.active_db
             )
         );
 
         yield reload_schema ();
 
-        schema_list_combo.active = 0;
+        window.headerbar.database_selector.update_active_db (_("- Select Database -"));
     }
 }

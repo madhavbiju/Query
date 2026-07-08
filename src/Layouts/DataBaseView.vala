@@ -8,7 +8,7 @@
 *
 * This program is distributed in the hope that it will be useful,
 * but WITHOUT ANY WARRANTY; without even the implied warranty of
-* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
 * General Public License for more details.
 *
 * You should have received a copy of the GNU General Public
@@ -22,7 +22,6 @@
 public class Query.Layouts.DataBaseView : Gtk.Box {
     public weak Query.Window window { get; construct; }
 
-    public Adw.ViewSwitcher tabs;
     public Adw.ViewStack stack;
     public Query.Layouts.Views.Structure structure;
     public Query.Layouts.Views.Content content;
@@ -43,15 +42,11 @@ public class Query.Layouts.DataBaseView : Gtk.Box {
     }
 
     construct {
-        var toolbar = new Gtk.Grid ();
-        toolbar.get_style_context ().add_class ("library-titlebar");
-
         stack = new Adw.ViewStack ();
         structure = new Query.Layouts.Views.Structure (window);
         content = new Query.Layouts.Views.Content (window);
         relations = new Query.Layouts.Views.Relations (window);
-        
-        // Setup TabBar & TabView for Query Console
+
         var query_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
         var tab_bar = new Adw.TabBar ();
         query = get_query_notebook ();
@@ -67,7 +62,7 @@ public class Query.Layouts.DataBaseView : Gtk.Box {
         query_box.append (query);
 
         var page_structure = stack.add_titled (structure, "structure", _("Structure"));
-        page_structure.icon_name = "view-list-bullet-symbolic";
+        page_structure.icon_name = "view-list-symbolic";
 
         var page_content = stack.add_titled (content, "content", _("Content"));
         page_content.icon_name = "view-grid-symbolic";
@@ -78,42 +73,47 @@ public class Query.Layouts.DataBaseView : Gtk.Box {
         var page_query = stack.add_titled (query_box, "query", _("Query"));
         page_query.icon_name = "utilities-terminal-symbolic";
 
-        tabs = new Adw.ViewSwitcher ();
-        tabs.stack = stack;
-        tabs.margin_top = tabs.margin_bottom = 9;
-        tabs.margin_start = 9;
+        window.headerbar.switcher.stack = stack;
+        window.headerbar.switcher.policy = Adw.ViewSwitcherPolicy.WIDE;
 
         stack.notify["visible-child"].connect (() => {
             var active_name = stack.visible_child_name;
 
+            window.headerbar.set_pagination (null);
+            window.headerbar.set_reload (null);
+
             if (active_name == "query") {
                 font_style.visible = true;
-            } else {
+                window.headerbar.set_reload (font_style);
+            } else if (active_name == "structure") {
                 font_style.visible = false;
+                window.headerbar.set_reload (structure.reload_widget);
+            } else if (active_name == "content") {
+                font_style.visible = false;
+                window.headerbar.set_pagination (null);
+                window.headerbar.set_reload (content.reload_widget);
+            } else if (active_name == "relations") {
+                font_style.visible = false;
+                window.headerbar.set_reload (relations.reload_widget);
             }
 
             if (window.main.database_schema.source_list == null) {
                 return;
             }
 
-            var item_selected = window.main.database_schema.source_list.get_selected_row ();
-
+            var item_selected = window.main.database_schema.source_list.get_selected_row () as Query.Partials.DataBaseTable;
             if (item_selected == null) {
                 return;
             }
 
-            // We will need to map custom row details once we refactor DatabaseSchema, 
-            // but let's retrieve the name using a tag or name property.
-            var name = item_selected.get_child () as Gtk.Label;
-            if (name == null) return;
-            var table_name = name.label;
+            var table_name = item_selected.name;
 
             if (active_name == "structure") {
                 window.main.database_view.structure.fill (table_name, window.main.database_view.structure.database);
             }
 
             if (active_name == "content") {
-                window.main.database_view.content.fill (table_name, window.main.database_view.content.database, 0); // we will resolve badge later
+                window.main.database_view.content.fill (table_name, window.main.database_view.content.database, 0);
             }
 
             if (active_name == "relations") {
@@ -121,14 +121,11 @@ public class Query.Layouts.DataBaseView : Gtk.Box {
             }
         });
 
-        toolbar.attach (tabs, 0, 0, 1, 1);
-
         var view_options = new Gtk.Grid ();
         view_options.hexpand = true;
         view_options.halign = Gtk.Align.END;
         view_options.valign = Gtk.Align.CENTER;
 
-        // Query View buttons
         var zoom_out_button = new Gtk.Button.from_icon_name ("zoom-out-symbolic");
         zoom_out_button.action_name = Query.Services.ActionManager.ACTION_PREFIX + Query.Services.ActionManager.ACTION_ZOOM_OUT;
         zoom_out_button.tooltip_markup = accel_tooltip (_("Zoom Out"), "<Control>minus");
@@ -190,20 +187,15 @@ public class Query.Layouts.DataBaseView : Gtk.Box {
         font_style = new Gtk.MenuButton ();
         font_style.margin_end = 9;
         font_style.get_style_context ().add_class ("flat");
-        font_style.set_icon_name ("font-select-symbolic");
+        font_style.set_icon_name ("font-x-generic-symbolic");
         font_style.tooltip_text = _("Change Text Style");
         font_style.popover = menu;
         font_style.can_focus = false;
         font_style.visible = false;
 
-        view_options.attach (font_style, 0, 0, 1, 1);
-
-        toolbar.attach (view_options, 1, 0, 1, 1);
-
         stack.hexpand = true;
         stack.vexpand = true;
 
-        this.append (toolbar);
         this.append (stack);
 
         settings.changed.connect (() => {

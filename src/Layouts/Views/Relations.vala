@@ -1,23 +1,23 @@
 /*
-* Copyright (c) 2017-2020 Alecaddd (https://alecaddd.com)
-*
-* This program is free software; you can redistribute it and/or
-* modify it under the terms of the GNU General Public
-* License as published by the Free Software Foundation; either
-* version 2 of the License, or (at your option) any later version.
-*
-* This program is distributed in the hope that it will be useful,
-* but WITHOUT ANY WARRANTY; without even the implied warranty of
-* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
-* General Public License for more details.
-*
-* You should have received a copy of the GNU General Public
-* License along with this program; if not, write to the
-* Free Software Foundation, Inc., 51 Franklin Street, Fifth Floor,
-* Boston, MA 02110-1301 USA
-*
-* Authored by: Alessandro "Alecaddd" Castellani <castellani.ale@gmail.com>
-*/
+ * Copyright (c) 2017-2020 Alecaddd (https://alecaddd.com)
+ *
+ * This program is free software; you can redistribute it and/or
+ * modify it under the terms of the GNU General Public
+ * License as published by the Free Software Foundation; either
+ * version 2 of the License, or (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+ * General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public
+ * License along with this program; if not, write to the
+ * Free Software Foundation, Inc., 51 Franklin Street, Fifth Floor,
+ * Boston, MA 02110-1301 USA
+ *
+ * Authored by: Alessandro "Alecaddd" Castellani <castellani.ale@gmail.com>
+ */
 
 public class Query.Layouts.Views.Relations : Gtk.Box {
     public weak global::Query.Window window { get; construct; }
@@ -25,6 +25,7 @@ public class Query.Layouts.Views.Relations : Gtk.Box {
     public Gtk.Stack stack;
     public Gtk.Grid scroll_grid;
     public Gtk.ScrolledWindow scroll;
+    private Gtk.Overlay overlay;
     public Gtk.Label result_message;
     private Gtk.Spinner spinner;
 
@@ -46,6 +47,9 @@ public class Query.Layouts.Views.Relations : Gtk.Box {
 
     private string? sortby = null;
     private string sort = "ASC";
+    private global::Query.Partials.TreeBuilder? active_tree = null;
+
+    public Gtk.Widget reload_widget { get; private set; }
 
     public Relations (global::Query.Window main_window) {
         Object (
@@ -64,12 +68,24 @@ public class Query.Layouts.Views.Relations : Gtk.Box {
         scroll.vscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
         scroll.hexpand = true;
         scroll.vexpand = true;
-        scroll_grid.attach (scroll, 0, 0, 1, 1);
 
-        var info_bar = new Gtk.Grid ();
-        info_bar.get_style_context ().add_class ("library-toolbar");
-        info_bar.attach (build_results_msg (), 0, 0, 1, 1);
-        info_bar.attach (build_reload_btn (), 1, 0, 1, 1);
+        overlay = new Gtk.Overlay ();
+        overlay.set_child (scroll);
+
+        var floating_badge = new Gtk.Frame (null);
+        floating_badge.get_style_context ().add_class ("floating-status-badge");
+        floating_badge.halign = Gtk.Align.END;
+        floating_badge.valign = Gtk.Align.END;
+        floating_badge.margin_bottom = 12;
+        floating_badge.margin_end = 12;
+
+        result_message = new Gtk.Label (_("No Results Available"));
+        floating_badge.set_child (result_message);
+
+        overlay.add_overlay (floating_badge);
+        scroll_grid.attach (overlay, 0, 0, 1, 1);
+
+        reload_widget = build_reload_btn ();
 
         spinner = new Gtk.Spinner ();
         spinner.hexpand = true;
@@ -80,7 +96,7 @@ public class Query.Layouts.Views.Relations : Gtk.Box {
         var welcome = new Adw.StatusPage ();
         welcome.title = _("Select Table");
         welcome.description = _("Select a table from the left sidebar to activate this view.");
-        welcome.icon_name = "office-database";
+        welcome.icon_name = "network-server-symbolic";
 
         stack = new Gtk.Stack ();
         stack.hexpand = true;
@@ -90,7 +106,6 @@ public class Query.Layouts.Views.Relations : Gtk.Box {
         stack.add_named (scroll_grid, "list");
 
         append (stack);
-        append (info_bar);
 
         placeholder ();
     }
@@ -131,11 +146,10 @@ public class Query.Layouts.Views.Relations : Gtk.Box {
     }
 
     public async void clear () {
-        if (scroll == null) {
-            return;
+        if (scroll != null) {
+            overlay.set_child (null);
+            scroll.destroy ();
         }
-
-        scroll.destroy ();
 
         scroll = new Gtk.ScrolledWindow ();
         scroll.hscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
@@ -143,7 +157,7 @@ public class Query.Layouts.Views.Relations : Gtk.Box {
         scroll.hexpand = true;
         scroll.vexpand = true;
 
-        scroll_grid.attach (scroll, 0, 0, 1, 1);
+        overlay.set_child (scroll);
     }
 
     public async void reset () {
@@ -164,7 +178,6 @@ public class Query.Layouts.Views.Relations : Gtk.Box {
             return;
         }
 
-        // Reset sorting attributes.
         sortby = null;
         sort = "ASC";
 
@@ -199,14 +212,14 @@ public class Query.Layouts.Views.Relations : Gtk.Box {
             return;
         }
 
-        var result_data = new global::Query.Partials.TreeBuilder (
+        active_tree = new global::Query.Partials.TreeBuilder (
             table_relations, window, 0, 0, sortby, sort);
-        build_signals (result_data);
+        build_signals (active_tree);
         result_message.label = table_relations.get_n_rows ().to_string () + _(" Constraints");
 
         yield clear ();
 
-        scroll.set_child (result_data);
+        scroll.set_child (active_tree.column_view);
         reloading = false;
 
         stop_spinner ();

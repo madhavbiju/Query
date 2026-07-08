@@ -26,16 +26,15 @@ public class Query.Layouts.Views.Content : Gtk.Box {
     private Gda.DataModel? table_content;
     public Gtk.Grid scroll_grid;
     public Gtk.ScrolledWindow scroll;
+    private Gtk.Overlay overlay;
     public Gtk.Label result_message;
     private Gtk.Spinner spinner;
 
-    private Gtk.Button pages_button;
-    private Gtk.SpinButton pages_entry;
-    private global::Query.Partials.HeaderBarButton page_prev_btn;
-    private global::Query.Partials.HeaderBarButton page_next_btn;
-    private int tot_pages { get; set; default = 0; }
-    private int current_page { get; set; default = 1; }
     private bool reloading { get; set; default = false; }
+
+    private string? sortby = null;
+    private string sort = "ASC";
+    private global::Query.Partials.TreeBuilder? active_tree = null;
 
     private string _table_name = "";
 
@@ -53,8 +52,11 @@ public class Query.Layouts.Views.Content : Gtk.Box {
 
     public int table_count = 0;
 
-    private string? sortby = null;
-    private string sort = "ASC";
+    public Gtk.Widget reload_widget { get; private set; }
+
+    public static string accel_tooltip (string label, string accel) {
+        return "%s <b>(%s)</b>".printf (Markup.escape_text (label), Markup.escape_text (accel));
+    }
 
     public Content (global::Query.Window main_window) {
         Object (
@@ -73,14 +75,24 @@ public class Query.Layouts.Views.Content : Gtk.Box {
         scroll.vscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
         scroll.hexpand = true;
         scroll.vexpand = true;
-        scroll_grid.attach (scroll, 0, 0, 1, 1);
 
-        var info_bar = new Gtk.Grid ();
-        info_bar.get_style_context ().add_class ("library-toolbar");
-        info_bar.attach (build_pagination (), 0, 0, 1, 1);
-        info_bar.attach (new Gtk.Separator (Gtk.Orientation.VERTICAL), 1, 0, 1, 1);
-        info_bar.attach (build_results_msg (), 2, 0, 1, 1);
-        info_bar.attach (build_reload_btn (), 3, 0, 1, 1);
+        overlay = new Gtk.Overlay ();
+        overlay.set_child (scroll);
+
+        var floating_badge = new Gtk.Frame (null);
+        floating_badge.get_style_context ().add_class ("floating-status-badge");
+        floating_badge.halign = Gtk.Align.END;
+        floating_badge.valign = Gtk.Align.END;
+        floating_badge.margin_bottom = 12;
+        floating_badge.margin_end = 12;
+
+        result_message = new Gtk.Label (_("No Results Available"));
+        floating_badge.set_child (result_message);
+
+        overlay.add_overlay (floating_badge);
+        scroll_grid.attach (overlay, 0, 0, 1, 1);
+
+        reload_widget = build_reload_btn ();
 
         spinner = new Gtk.Spinner ();
         spinner.hexpand = true;
@@ -91,7 +103,7 @@ public class Query.Layouts.Views.Content : Gtk.Box {
         var welcome = new Adw.StatusPage ();
         welcome.title = _("Select Table");
         welcome.description = _("Select a table from the left sidebar to activate this view.");
-        welcome.icon_name = "office-database";
+        welcome.icon_name = "network-server-symbolic";
 
         stack = new Gtk.Stack ();
         stack.hexpand = true;
@@ -101,7 +113,6 @@ public class Query.Layouts.Views.Content : Gtk.Box {
         stack.add_named (scroll_grid, "list");
 
         append (stack);
-        append (info_bar);
 
         placeholder ();
     }
@@ -120,78 +131,7 @@ public class Query.Layouts.Views.Content : Gtk.Box {
         stack.visible_child_name = "list";
     }
 
-    public Gtk.Grid build_pagination () {
-        var page_grid = new Gtk.Grid ();
-        page_grid.valign = Gtk.Align.CENTER;
 
-        page_prev_btn = new global::Query.Partials.HeaderBarButton ("go-previous-symbolic", _("Previous Page"));
-        page_prev_btn.clicked.connect (go_prev_page);
-        page_prev_btn.halign = Gtk.Align.START;
-        page_prev_btn.sensitive = false;
-
-        page_next_btn = new global::Query.Partials.HeaderBarButton ("go-next-symbolic", _("Next Page"));
-        page_next_btn.clicked.connect (go_next_page);
-        page_next_btn.halign = Gtk.Align.END;
-        page_next_btn.sensitive = false;
-
-        pages_button = new Gtk.Button.with_label (_("%d Pages").printf (tot_pages));
-        pages_button.can_focus = false;
-        pages_button.get_style_context ().add_class ("flat");
-        pages_button.set_tooltip_text (_("Jump to page…"));
-
-        pages_entry = new Gtk.SpinButton.with_range (0, 0, 1);
-        pages_entry.margin_top = pages_entry.margin_bottom = pages_entry.margin_start = pages_entry.margin_end = 3;
-        pages_entry.value_changed.connect (() => {
-            if (pages_entry.get_value_as_int () > tot_pages) {
-                return;
-            }
-            current_page = pages_entry.get_value_as_int ();
-            reload_results ();
-        });
-
-        var pages_popover = new Gtk.Popover ();
-        pages_popover.set_parent (pages_button);
-        pages_popover.set_child (pages_entry);
-
-        pages_button.clicked.connect (() => {
-            pages_popover.popup ();
-        });
-
-        page_grid.attach (page_prev_btn, 0, 0, 1, 1);
-        page_grid.attach (new Gtk.Separator (Gtk.Orientation.VERTICAL), 1, 0, 1, 1);
-        page_grid.attach (pages_button, 2, 0, 1, 1);
-        page_grid.attach (new Gtk.Separator (Gtk.Orientation.VERTICAL), 3, 0, 1, 1);
-        page_grid.attach (page_next_btn, 4, 0, 1, 1);
-
-        return page_grid;
-    }
-
-    private void update_pagination () {
-        if (table_count <= settings.limit_results) {
-            pages_button.label = _("1 Page");
-            pages_entry.set_range (1, 1);
-            return;
-        }
-
-        tot_pages = (int) Math.ceilf (((float) table_count) / settings.limit_results);
-        pages_button.label = _("%d of %d Pages").printf (current_page, tot_pages);
-
-        page_prev_btn.sensitive = (current_page > 1);
-        page_next_btn.sensitive = (current_page < tot_pages);
-        pages_entry.set_range (1, tot_pages);
-    }
-
-    public Gtk.Label build_results_msg () {
-        result_message = new Gtk.Label (_("No Results Available"));
-        result_message.halign = Gtk.Align.START;
-        result_message.margin_top = result_message.margin_bottom = 3;
-        result_message.margin_start = result_message.margin_end = 9;
-        result_message.ellipsize = Pango.EllipsizeMode.END;
-        result_message.hexpand = true;
-        result_message.wrap = true;
-
-        return result_message;
-    }
 
     private Gtk.Button build_reload_btn () {
         var reload_btn = new global::Query.Partials.HeaderBarButton ("view-refresh-symbolic", _("Reload Results"));
@@ -202,11 +142,10 @@ public class Query.Layouts.Views.Content : Gtk.Box {
     }
 
     public async void clear () {
-        if (scroll == null) {
-            return;
+        if (scroll != null) {
+            overlay.set_child (null);
+            scroll.destroy ();
         }
-
-        scroll.destroy ();
 
         scroll = new Gtk.ScrolledWindow ();
         scroll.hscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
@@ -214,7 +153,7 @@ public class Query.Layouts.Views.Content : Gtk.Box {
         scroll.hexpand = true;
         scroll.vexpand = true;
 
-        scroll_grid.attach (scroll, 0, 0, 1, 1);
+        overlay.set_child (scroll);
     }
 
     public async void reset () {
@@ -235,16 +174,12 @@ public class Query.Layouts.Views.Content : Gtk.Box {
             return;
         }
 
-        // Reset sorting attributes.
         sortby = null;
         sort = "ASC";
 
         table_name = table;
         database = db_name;
         table_count = count;
-
-        tot_pages = 0;
-        current_page = 1;
 
         get_content_and_fill.begin ();
     }
@@ -265,7 +200,7 @@ public class Query.Layouts.Views.Content : Gtk.Box {
 
         start_spinner ();
         var query = (window.main.connection_manager.db_type as DataBaseType)
-                    .show_table_content (table_name, table_count, current_page, sortby, sort);
+                    .show_table_content (table_name, table_count, 0, sortby, sort);
         reloading = true;
 
         table_content = yield get_table_content (query);
@@ -274,15 +209,14 @@ public class Query.Layouts.Views.Content : Gtk.Box {
             return;
         }
 
-        var result_data = new global::Query.Partials.TreeBuilder (
-            table_content, window, settings.limit_results, current_page, sortby, sort);
-        build_signals (result_data);
+        active_tree = new global::Query.Partials.TreeBuilder (
+            table_content, window, 0, 0, sortby, sort);
+        build_signals (active_tree);
         result_message.label = _("%d Entries").printf (table_count);
 
         yield clear ();
-        update_pagination ();
 
-        scroll.set_child (result_data);
+        scroll.set_child (active_tree.column_view);
         reloading = false;
 
         stop_spinner ();
@@ -307,17 +241,5 @@ public class Query.Layouts.Views.Content : Gtk.Box {
             sort = direction;
             reload_results ();
         });
-    }
-
-    public void go_prev_page () {
-        page_prev_btn.sensitive = false;
-        current_page--;
-        get_content_and_fill.begin ();
-    }
-
-    public void go_next_page () {
-        page_next_btn.sensitive = false;
-        current_page++;
-        get_content_and_fill.begin ();
     }
 }

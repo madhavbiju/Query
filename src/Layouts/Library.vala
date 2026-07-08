@@ -164,11 +164,10 @@ public class Query.Layouts.Library : Gtk.Grid {
 
             if (window.connection_dialog == null) {
                 window.connection_dialog = new Query.Widgets.ConnectionDialog (window);
-                window.connection_dialog.present ();
+                window.connection_dialog.present (window);
 
-                window.connection_dialog.close_request.connect (() => {
+                window.connection_dialog.closed.connect (() => {
                     window.connection_dialog = null;
-                    return false;
                 });
             }
         });

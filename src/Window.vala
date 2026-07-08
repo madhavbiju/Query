@@ -42,10 +42,10 @@ public class Query.Window : Adw.ApplicationWindow {
         shortcut_controller = new Gtk.ShortcutController ();
         add_controller (shortcut_controller);
 
+        data_manager = new Query.Services.DataManager ();
+        headerbar = new Query.Layouts.HeaderBar (this);
         action_manager = new Query.Services.ActionManager (app, this);
         main = new Query.Layouts.Main (this);
-        headerbar = new Query.Layouts.HeaderBar (this);
-        data_manager = new Query.Services.DataManager ();
 
         build_ui ();
 
@@ -59,10 +59,7 @@ public class Query.Window : Adw.ApplicationWindow {
     }
 
     private void build_ui () {
-        var toolbar_view = new Adw.ToolbarView ();
-        toolbar_view.add_top_bar (headerbar.headerbar_widget);
-        toolbar_view.set_content (main);
-        set_content (toolbar_view);
+        set_content (main);
 
         close_request.connect (before_destroy);
     }

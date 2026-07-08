@@ -19,9 +19,10 @@
 * Authored by: Alessandro "Alecaddd" Castellani <castellani.ale@gmail.com>
 */
 
-public class Query.Widgets.ConnectionDialog : Gtk.Dialog {
+public class Query.Widgets.ConnectionDialog : Adw.Dialog {
     public weak Query.Window window { get; construct; }
     private Query.Services.ConnectionManager? connection_manager { get; set; default = null; }
+    private Gtk.Box main_box;
 
     public Query.Partials.ButtonClass test_button;
     public Query.Partials.ButtonClass connect_button;
@@ -93,11 +94,10 @@ public class Query.Widgets.ConnectionDialog : Gtk.Dialog {
 
     public ConnectionDialog (Query.Window? parent) {
         Object (
-            deletable: false,
-            resizable: false,
             title: _("Connection"),
-            transient_for: parent,
-            window: parent
+            window: parent,
+            content_width: 540,
+            content_height: 585
         );
     }
 
@@ -108,8 +108,6 @@ public class Query.Widgets.ConnectionDialog : Gtk.Dialog {
         build_actions ();
         populate_data.begin ();
         change_sensitivity ();
-
-        response.connect (on_response);
     }
 
     private void set_id () {
@@ -120,8 +118,18 @@ public class Query.Widgets.ConnectionDialog : Gtk.Dialog {
     }
 
     private void build_content () {
-        var body = get_content_area ();
+        main_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
+
+        var scroll = new Gtk.ScrolledWindow ();
+        scroll.hscrollbar_policy = Gtk.PolicyType.NEVER;
+        scroll.vscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
+        scroll.vexpand = true;
+        scroll.hexpand = true;
+        main_box.append (scroll);
+
+        var body = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
         body.margin_start = body.margin_end = body.margin_top = body.margin_bottom = 12;
+        scroll.set_child (body);
 
         db_types = new Gee.HashMap<int, string> ();
         db_types.set (0, "MySQL");
@@ -134,7 +142,7 @@ public class Query.Widgets.ConnectionDialog : Gtk.Dialog {
         header_grid.margin_end = 30;
         header_grid.margin_bottom = 10;
 
-        var image = new Gtk.Image.from_icon_name ("office-database");
+        var image = new Gtk.Image.from_icon_name ("network-server-symbolic");
         image.set_pixel_size (48);
         image.margin_end = 10;
 
@@ -227,17 +235,17 @@ public class Query.Widgets.ConnectionDialog : Gtk.Dialog {
         db_password_label = new Query.Partials.LabelForm (_("Password:"));
         db_password_entry = new Query.Partials.Entry ("", null);
         db_password_entry.visibility = false;
-        db_password_entry.set_icon_from_icon_name (Gtk.EntryIconPosition.SECONDARY, "changes-prevent-symbolic");
+        db_password_entry.set_icon_from_icon_name (Gtk.EntryIconPosition.SECONDARY, "view-reveal-symbolic");
         db_password_entry.set_icon_tooltip_text (Gtk.EntryIconPosition.SECONDARY, _("Show password"));
         db_password_entry.icon_press.connect ((pos) => {
             if (pos == Gtk.EntryIconPosition.SECONDARY) {
                 db_password_entry.visibility = !db_password_entry.visibility;
             }
             if (db_password_entry.visibility) {
-                db_password_entry.set_icon_from_icon_name (Gtk.EntryIconPosition.SECONDARY, "changes-allow-symbolic");
+                db_password_entry.set_icon_from_icon_name (Gtk.EntryIconPosition.SECONDARY, "view-conceal-symbolic");
                 db_password_entry.set_icon_tooltip_text (Gtk.EntryIconPosition.SECONDARY, _("Hide password"));
             } else {
-                db_password_entry.set_icon_from_icon_name (Gtk.EntryIconPosition.SECONDARY, "changes-prevent-symbolic");
+                db_password_entry.set_icon_from_icon_name (Gtk.EntryIconPosition.SECONDARY, "view-reveal-symbolic");
                 db_password_entry.set_icon_tooltip_text (Gtk.EntryIconPosition.SECONDARY, _("Show password"));
             }
         });
@@ -328,17 +336,17 @@ public class Query.Widgets.ConnectionDialog : Gtk.Dialog {
         ssh_password_label = new Query.Partials.LabelForm (_("SSH Password:"));
         ssh_password_entry = new Query.Partials.Entry ("", null);
         ssh_password_entry.visibility = false;
-        ssh_password_entry.set_icon_from_icon_name (Gtk.EntryIconPosition.SECONDARY, "changes-prevent-symbolic");
+        ssh_password_entry.set_icon_from_icon_name (Gtk.EntryIconPosition.SECONDARY, "view-reveal-symbolic");
         ssh_password_entry.set_icon_tooltip_text (Gtk.EntryIconPosition.SECONDARY, _("Show password"));
         ssh_password_entry.icon_press.connect ((pos) => {
             if (pos == Gtk.EntryIconPosition.SECONDARY) {
                 ssh_password_entry.visibility = !ssh_password_entry.visibility;
             }
             if (ssh_password_entry.visibility) {
-                ssh_password_entry.set_icon_from_icon_name (Gtk.EntryIconPosition.SECONDARY, "changes-allow-symbolic");
+                ssh_password_entry.set_icon_from_icon_name (Gtk.EntryIconPosition.SECONDARY, "view-conceal-symbolic");
                 ssh_password_entry.set_icon_tooltip_text (Gtk.EntryIconPosition.SECONDARY, _("Hide password"));
             } else {
-                ssh_password_entry.set_icon_from_icon_name (Gtk.EntryIconPosition.SECONDARY, "changes-prevent-symbolic");
+                ssh_password_entry.set_icon_from_icon_name (Gtk.EntryIconPosition.SECONDARY, "view-reveal-symbolic");
                 ssh_password_entry.set_icon_tooltip_text (Gtk.EntryIconPosition.SECONDARY, _("Show password"));
             }
         });
@@ -523,14 +531,60 @@ public class Query.Widgets.ConnectionDialog : Gtk.Dialog {
 
     private void build_actions () {
         cancel_button = new Query.Partials.ButtonClass (_("Close"), null);
-        save_button = new Query.Partials.ButtonClass (_("Save Connection"), null);
-        test_button = new Query.Partials.ButtonClass (_("Test Connection"), null);
-        connect_button = new Query.Partials.ButtonClass (_("Connect"), "suggested-action");
+        cancel_button.clicked.connect (() => {
+            if (connection_manager != null) {
+                connection_manager.ssh_tunnel_close (Log.FILE + ":" + Log.LINE.to_string ());
+            }
+            close_dialog ();
+        });
 
-        add_action_widget (test_button, Action.TEST);
-        add_action_widget (save_button, Action.SAVE);
-        add_action_widget (cancel_button, Action.CANCEL);
-        add_action_widget (connect_button, Action.CONNECT);
+        save_button = new Query.Partials.ButtonClass (_("Save Connection"), null);
+        save_button.clicked.connect (() => {
+            save_connection.begin ();
+        });
+
+        test_button = new Query.Partials.ButtonClass (_("Test Connection"), null);
+        test_button.clicked.connect (() => {
+            if (db_types[db_type_entry.get_active ()] != "SQLite" && db_username_entry.text == "") {
+                write_response (_("A username is required in order to connect!"));
+                return;
+            }
+
+            if (ssh_switch.active) {
+                open_ssh_connection.begin (false);
+            } else {
+                test_connection.begin ();
+            }
+        });
+
+        connect_button = new Query.Partials.ButtonClass (_("Connect"), "suggested-action");
+        connect_button.clicked.connect (() => {
+            if (db_types[db_type_entry.get_active ()] != "SQLite" && db_username_entry.text == "") {
+                write_response (_("A username is required in order to connect!"));
+                return;
+            }
+
+            debug ("init connection");
+            if (ssh_switch.active) {
+                open_ssh_connection.begin (true);
+            } else {
+                init_connection.begin ();
+            }
+        });
+
+        var footer_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
+        footer_box.margin_start = footer_box.margin_end = footer_box.margin_bottom = 24;
+        footer_box.margin_top = 12;
+        footer_box.halign = Gtk.Align.CENTER;
+
+        footer_box.append (cancel_button);
+        footer_box.append (test_button);
+        footer_box.append (save_button);
+        footer_box.append (connect_button);
+
+        main_box.append (footer_box);
+
+        set_child (main_box);
     }
 
     private async void populate_data () {
@@ -662,44 +716,6 @@ public class Query.Widgets.ConnectionDialog : Gtk.Dialog {
         save_button.sensitive = status;
     }
 
-    private void on_response (Gtk.Dialog source, int response_id) {
-        switch (response_id) {
-            case Action.TEST:
-                if (db_types[db_type_entry.get_active ()] != "SQLite" && db_username_entry.text == "") {
-                    write_response (_("A username is required in order to connect!"));
-                    return;
-                }
-
-                if (ssh_switch.active) {
-                    open_ssh_connection.begin (false);
-                } else {
-                    test_connection.begin ();
-                }
-                break;
-            case Action.SAVE:
-                save_connection.begin ();
-                break;
-            case Action.CANCEL:
-                if (connection_manager != null) {
-                    connection_manager.ssh_tunnel_close (Log.FILE + ":" + Log.LINE.to_string ());
-                }
-                close_dialog ();
-                break;
-            case Action.CONNECT:
-                if (db_types[db_type_entry.get_active ()] != "SQLite" && db_username_entry.text == "") {
-                    write_response (_("A username is required in order to connect!"));
-                    return;
-                }
-
-                debug ("init connection");
-                if (ssh_switch.active) {
-                    open_ssh_connection.begin (true);
-                } else {
-                    init_connection.begin ();
-                }
-                break;
-        }
-    }
 
     public void test_connection_callback () {
         test_connection.begin ();
@@ -865,7 +881,7 @@ public class Query.Widgets.ConnectionDialog : Gtk.Dialog {
         if (window != null && window.connection_dialog == this) {
             window.connection_dialog = null;
         }
-        destroy ();
+        close ();
     }
 
     public void write_response (string? response_text) {

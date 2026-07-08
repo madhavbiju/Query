@@ -22,26 +22,32 @@
 public class Query.Layouts.HeaderBar : GLib.Object {
     public weak Query.Window window { get; construct; }
 
-    public Adw.HeaderBar headerbar_widget { get; private set; }
+    public Adw.HeaderBar left_headerbar { get; private set; }
+    public Adw.HeaderBar right_headerbar { get; private set; }
+
     private Gtk.Button logout_button;
-    private Gtk.Button new_db_button;
-    private Gtk.Button delete_db_button;
-    private Gtk.Button edit_db_button;
+    public Query.Widgets.DatabaseSelector database_selector { get; private set; }
+    private Gtk.Stack left_center_stack;
+    private Gtk.Label title_label;
+
     private Gtk.Popover menu_popover;
-    private Adw.WindowTitle window_title;
-    private Gtk.Separator sep1;
-    private Gtk.Separator sep2;
+    private Gtk.Button edit_db_item;
+    private Gtk.Button delete_db_item;
+
+    public Adw.ViewSwitcher switcher { get; private set; }
+    private Gtk.Box pagination_container;
+    private Gtk.Box reload_container;
 
     public bool logged_out { get; set; }
 
     public string title {
-        get { return window_title.title; }
-        set { window_title.title = value; }
+        get { return ""; }
+        set { database_selector.update_active_db (value); }
     }
 
     public string subtitle {
-        get { return window_title.subtitle; }
-        set { window_title.subtitle = value; }
+        get { return ""; }
+        set { /* no-op */ }
     }
 
     public static string accel_tooltip (string label, string accel) {
@@ -54,56 +60,49 @@ public class Query.Layouts.HeaderBar : GLib.Object {
             logged_out: true
         );
 
-        headerbar_widget = new Adw.HeaderBar ();
-        headerbar_widget.hexpand = true;
-        window_title = new Adw.WindowTitle (APP_NAME, "");
-        headerbar_widget.title_widget = window_title;
+        left_headerbar = new Adw.HeaderBar ();
+        left_headerbar.show_start_title_buttons = true;
+        left_headerbar.show_end_title_buttons = false;
 
-        build_ui ();
+        right_headerbar = new Adw.HeaderBar ();
+        right_headerbar.show_start_title_buttons = false;
+        right_headerbar.show_end_title_buttons = true;
+
+        build_left_ui ();
+        build_right_ui ();
+
         toggle_logout.begin ();
     }
 
-    private void build_ui () {
-        logout_button = header_button ("application-logout");
+    private void build_left_ui () {
+        logout_button = header_button ("system-log-out-symbolic");
         logout_button.action_name =
             Query.Services.ActionManager.ACTION_PREFIX
             + Query.Services.ActionManager.ACTION_LOGOUT;
         logout_button.tooltip_markup = accel_tooltip (_("Logout"), "<Control>Escape");
 
-        new_db_button = header_button ("office-database-new");
-        new_db_button.tooltip_markup = accel_tooltip (_("Create a new database"), "<Control><Shift>N");
-        new_db_button.action_name =
-            Query.Services.ActionManager.ACTION_PREFIX
-            + Query.Services.ActionManager.ACTION_NEW_DB;
+        left_center_stack = new Gtk.Stack ();
+        title_label = new Gtk.Label (APP_NAME);
+        title_label.get_style_context ().add_class ("title");
 
-        delete_db_button = header_button ("office-database-remove");
-        delete_db_button.tooltip_markup = accel_tooltip (_("Delete database"), "<Control><Shift>D");
-        delete_db_button.action_name =
-            Query.Services.ActionManager.ACTION_PREFIX
-            + Query.Services.ActionManager.ACTION_DELETE_DB;
+        database_selector = new Query.Widgets.DatabaseSelector ();
+        database_selector.database_selected.connect ((db_name) => {
+            window.main.database_schema.on_database_changed (db_name);
+        });
+        database_selector.add_database.connect (() => {
+            Query.Services.ActionManager.action_from_group (
+                Query.Services.ActionManager.ACTION_NEW_DB, window.action_manager.actions
+            );
+        });
 
-        edit_db_button = header_button ("office-database-edit");
-        edit_db_button.tooltip_markup = accel_tooltip (_("Database properties"), "<Control><Shift>P");
-        edit_db_button.action_name =
-            Query.Services.ActionManager.ACTION_PREFIX
-            + Query.Services.ActionManager.ACTION_EDIT_DB;
+        left_center_stack.add_named (title_label, "title");
+        left_center_stack.add_named (database_selector, "selector");
 
-        new_db_button.visible = false;
-        edit_db_button.visible = false;
-        delete_db_button.visible = false;
+        left_headerbar.title_widget = left_center_stack;
 
-        var new_window_item = new_menuitem (_("New Window"), "<Control>n");
-        new_window_item.action_name = Query.Services.ActionManager.ACTION_PREFIX + Query.Services.ActionManager.ACTION_NEW_WINDOW;
-
-        var new_connection_item = new_menuitem (_("New Connection"), "<Control><Shift>n");
-        new_connection_item.action_name = Query.Services.ActionManager.ACTION_PREFIX + Query.Services.ActionManager.ACTION_NEW_CONNECTION;
-
-        var quit_item = new_menuitem (_("Quit"), "<Control>q");
-        quit_item.action_name = Query.Services.ActionManager.ACTION_PREFIX + Query.Services.ActionManager.ACTION_QUIT;
-
-        var menu_separator = new Gtk.Separator (Gtk.Orientation.HORIZONTAL);
-        menu_separator.margin_top = 6;
-        menu_separator.margin_bottom = 6;
+        var open_menu = new Gtk.MenuButton ();
+        open_menu.set_icon_name ("open-menu-symbolic");
+        open_menu.tooltip_text = _("Menu");
 
         var menu_grid = new Gtk.Grid ();
         menu_grid.hexpand = true;
@@ -111,34 +110,106 @@ public class Query.Layouts.HeaderBar : GLib.Object {
         menu_grid.margin_top = menu_grid.margin_bottom = 6;
         menu_grid.orientation = Gtk.Orientation.VERTICAL;
 
+        var new_window_item = new_menuitem (_("New Window"), "<Control>n");
+        new_window_item.action_name = Query.Services.ActionManager.ACTION_PREFIX + Query.Services.ActionManager.ACTION_NEW_WINDOW;
+
+        var new_connection_item = new_menuitem (_("New Connection"), "<Control><Shift>n");
+        new_connection_item.action_name = Query.Services.ActionManager.ACTION_PREFIX + Query.Services.ActionManager.ACTION_NEW_CONNECTION;
+
+        edit_db_item = new_menuitem (_("Database Properties"), "<Control><Shift>p");
+        edit_db_item.action_name = Query.Services.ActionManager.ACTION_PREFIX + Query.Services.ActionManager.ACTION_EDIT_DB;
+
+        delete_db_item = new_menuitem (_("Delete Database"), "<Control><Shift>d");
+        delete_db_item.action_name = Query.Services.ActionManager.ACTION_PREFIX + Query.Services.ActionManager.ACTION_DELETE_DB;
+
+        var quit_item = new_menuitem (_("Quit"), "<Control>q");
+        quit_item.action_name = Query.Services.ActionManager.ACTION_PREFIX + Query.Services.ActionManager.ACTION_QUIT;
+
+        var menu_separator1 = new Gtk.Separator (Gtk.Orientation.HORIZONTAL);
+        menu_separator1.margin_top = menu_separator1.margin_bottom = 6;
+        var menu_separator2 = new Gtk.Separator (Gtk.Orientation.HORIZONTAL);
+        menu_separator2.margin_top = menu_separator2.margin_bottom = 6;
+
         menu_grid.attach (new_window_item, 0, 1, 1, 1);
         menu_grid.attach (new_connection_item, 0, 2, 1, 1);
-        menu_grid.attach (menu_separator, 0, 3, 1, 1);
-        menu_grid.attach (quit_item, 0, 4, 1, 1);
-
-        var open_menu = new Gtk.MenuButton ();
-        open_menu.set_icon_name ("open-menu");
-        open_menu.tooltip_text = _("Menu");
+        menu_grid.attach (menu_separator1, 0, 3, 1, 1);
+        menu_grid.attach (edit_db_item, 0, 4, 1, 1);
+        menu_grid.attach (delete_db_item, 0, 5, 1, 1);
+        menu_grid.attach (menu_separator2, 0, 6, 1, 1);
+        menu_grid.attach (quit_item, 0, 7, 1, 1);
 
         menu_popover = new Gtk.Popover ();
         menu_popover.set_child (menu_grid);
-
         open_menu.popover = menu_popover;
         open_menu.valign = Gtk.Align.CENTER;
 
-        sep1 = headerbar_separator ();
-        sep2 = headerbar_separator ();
-        sep1.visible = false;
-        sep2.visible = false;
+        left_headerbar.pack_start (logout_button);
+        left_headerbar.pack_end (open_menu);
+    }
 
-        headerbar_widget.pack_start (logout_button);
-        headerbar_widget.pack_start (sep1);
-        headerbar_widget.pack_start (new_db_button);
-        headerbar_widget.pack_start (edit_db_button);
-        headerbar_widget.pack_start (sep2);
-        headerbar_widget.pack_start (delete_db_button);
+    private void build_right_ui () {
+        switcher = new Adw.ViewSwitcher ();
+        switcher.margin_top = switcher.margin_bottom = 9;
+        switcher.margin_start = 9;
+        right_headerbar.title_widget = null;
 
-        headerbar_widget.pack_end (open_menu);
+        pagination_container = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 0);
+        reload_container = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 0);
+
+        right_headerbar.pack_start (pagination_container);
+        right_headerbar.pack_end (reload_container);
+    }
+
+    public void set_pagination (Gtk.Widget? pagination) {
+        Gtk.Widget? child = pagination_container.get_first_child ();
+        while (child != null) {
+            pagination_container.remove (child);
+            child = pagination_container.get_first_child ();
+        }
+        if (pagination != null) {
+            pagination_container.append (pagination);
+        }
+    }
+
+    public void set_reload (Gtk.Widget? reload) {
+        Gtk.Widget? child = reload_container.get_first_child ();
+        while (child != null) {
+            reload_container.remove (child);
+            child = reload_container.get_first_child ();
+        }
+        if (reload != null) {
+            reload_container.append (reload);
+        }
+    }
+
+    public async void toggle_logout () {
+        logged_out = !logged_out;
+
+        logout_button.visible = logged_out;
+
+        bool is_mysql_mariadb = (
+            window.data_manager != null &&
+            window.data_manager.data != null &&
+            (
+                window.data_manager.data["type"] == "MySQL"
+                || window.data_manager.data["type"] == "MariaDB"
+            )
+        );
+
+        if (logged_out) {
+            left_center_stack.visible_child_name = "selector";
+            edit_db_item.visible = is_mysql_mariadb;
+            delete_db_item.visible = is_mysql_mariadb;
+            database_selector.set_add_db_visible (is_mysql_mariadb);
+            right_headerbar.title_widget = switcher;
+        } else {
+            left_center_stack.visible_child_name = "title";
+            edit_db_item.visible = false;
+            delete_db_item.visible = false;
+            right_headerbar.title_widget = null;
+            set_pagination (null);
+            set_reload (null);
+        }
     }
 
     private Gtk.Button new_menuitem (string label, string accels) {
@@ -153,40 +224,6 @@ public class Query.Layouts.HeaderBar : GLib.Object {
         button.get_style_context ().add_class ("flat");
         button.valign = Gtk.Align.CENTER;
         button.can_focus = false;
-
         return button;
-    }
-
-    private Gtk.Separator headerbar_separator () {
-        var separator = new Gtk.Separator (Gtk.Orientation.VERTICAL);
-        separator.get_style_context ().add_class ("headerbar-separator");
-
-        return separator;
-    }
-
-    public async void toggle_logout () {
-        logged_out = !logged_out;
-
-        logout_button.visible = logged_out;
-        sep1.visible = logged_out;
-
-        if (
-            window.data_manager != null &&
-            window.data_manager.data != null &&
-            (
-                window.data_manager.data["type"] == "MySQL"
-                || window.data_manager.data["type"] == "MariaDB"
-            )
-        ) {
-            new_db_button.visible = logged_out;
-            edit_db_button.visible = logged_out;
-            delete_db_button.visible = logged_out;
-            sep2.visible = logged_out;
-        } else {
-            new_db_button.visible = false;
-            edit_db_button.visible = false;
-            delete_db_button.visible = false;
-            sep2.visible = false;
-        }
     }
 }

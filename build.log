@@ -1,0 +1,398 @@
+ninja: Entering directory `build'
+[1/35] Compiling Vala source ../src/Main.vala ../src/Application.vala ../src/Window.vala ../src/Layouts/HeaderBar.vala ../src/Layouts/Main.vala ../src/Layouts/Library.vala ../src/Layouts/Welcome.vala ../src/Layouts/DataBaseSchema.vala ../src/Layouts/DataBaseView.vala ../src/Layouts/Views/Structure.vala ../src/Layouts/Views/Content.vala ../src/Layouts/Views/Relations.vala ../src/Layouts/Views/Query.vala ../src/Partials/ButtonType.vala ../src/Partials/DataBasePanel.vala ../src/Partials/DatabaseTable.vala ../src/Partials/Helpers.vala ../src/Partials/LibraryItem.vala ../src/Partials/TreeBuilder.vala ../src/Services/Settings.vala ../src/Services/ActionManager.vala ../src/Services/DataManager.vala ../src/Services/ConnectionManager.vala ../src/Services/PasswordManager.vala ../src/Services/UpgradeManager.vala ../src/Services/Types/DataBaseType.vala ../src/Services/Types/MySQL.vala ../src/Services/Types/PostgreSQL.vala ../src/Services/Types/SQLite.vala ../src/Widgets/ConnectionDialog.vala ../src/Widgets/QueryParamsDialog.vala ../src/Widgets/DatabaseSelector.vala src/config.vala
+FAILED: src/com.github.madhavbiju.query.p/Main.c src/com.github.madhavbiju.query.p/Application.c src/com.github.madhavbiju.query.p/Window.c src/com.github.madhavbiju.query.p/Layouts/HeaderBar.c src/com.github.madhavbiju.query.p/Layouts/Main.c src/com.github.madhavbiju.query.p/Layouts/Library.c src/com.github.madhavbiju.query.p/Layouts/Welcome.c src/com.github.madhavbiju.query.p/Layouts/DataBaseSchema.c src/com.github.madhavbiju.query.p/Layouts/DataBaseView.c src/com.github.madhavbiju.query.p/Layouts/Views/Structure.c src/com.github.madhavbiju.query.p/Layouts/Views/Content.c src/com.github.madhavbiju.query.p/Layouts/Views/Relations.c src/com.github.madhavbiju.query.p/Layouts/Views/Query.c src/com.github.madhavbiju.query.p/Partials/ButtonType.c src/com.github.madhavbiju.query.p/Partials/DataBasePanel.c src/com.github.madhavbiju.query.p/Partials/DatabaseTable.c src/com.github.madhavbiju.query.p/Partials/Helpers.c src/com.github.madhavbiju.query.p/Partials/LibraryItem.c src/com.github.madhavbiju.query.p/Partials/TreeBuilder.c src/com.github.madhavbiju.query.p/Services/Settings.c src/com.github.madhavbiju.query.p/Services/ActionManager.c src/com.github.madhavbiju.query.p/Services/DataManager.c src/com.github.madhavbiju.query.p/Services/ConnectionManager.c src/com.github.madhavbiju.query.p/Services/PasswordManager.c src/com.github.madhavbiju.query.p/Services/UpgradeManager.c src/com.github.madhavbiju.query.p/Services/Types/DataBaseType.c src/com.github.madhavbiju.query.p/Services/Types/MySQL.c src/com.github.madhavbiju.query.p/Services/Types/PostgreSQL.c src/com.github.madhavbiju.query.p/Services/Types/SQLite.c src/com.github.madhavbiju.query.p/Widgets/ConnectionDialog.c src/com.github.madhavbiju.query.p/Widgets/QueryParamsDialog.c src/com.github.madhavbiju.query.p/Widgets/DatabaseSelector.c src/com.github.madhavbiju.query.p/config.c 
+valac -C --debug --debug --vapidir /home/madhav.b@experionglobal.local/Projects/sequeler/vapi --pkg linux --pkg gtksourceview-5 --pkg libsecret-1 --pkg libssh2 --pkg libgda-5.0 --pkg libxml-2.0 --pkg gobject-2.0 --pkg gee-0.8 --pkg glib-2.0 --pkg libadwaita-1 --pkg gtk4 --color=always --directory src/com.github.madhavbiju.query.p --basedir ../src --gresources=../data/assets.gresource.xml --pkg posix ../src/Main.vala ../src/Application.vala ../src/Window.vala ../src/Layouts/HeaderBar.vala ../src/Layouts/Main.vala ../src/Layouts/Library.vala ../src/Layouts/Welcome.vala ../src/Layouts/DataBaseSchema.vala ../src/Layouts/DataBaseView.vala ../src/Layouts/Views/Structure.vala ../src/Layouts/Views/Content.vala ../src/Layouts/Views/Relations.vala ../src/Layouts/Views/Query.vala ../src/Partials/ButtonType.vala ../src/Partials/DataBasePanel.vala ../src/Partials/DatabaseTable.vala ../src/Partials/Helpers.vala ../src/Partials/LibraryItem.vala ../src/Partials/TreeBuilder.vala ../src/Services/Settings.vala ../src/Services/ActionManager.vala ../src/Services/DataManager.vala ../src/Services/ConnectionManager.vala ../src/Services/PasswordManager.vala ../src/Services/UpgradeManager.vala ../src/Services/Types/DataBaseType.vala ../src/Services/Types/MySQL.vala ../src/Services/Types/PostgreSQL.vala ../src/Services/Types/SQLite.vala ../src/Widgets/ConnectionDialog.vala ../src/Widgets/QueryParamsDialog.vala ../src/Widgets/DatabaseSelector.vala src/config.vala
+../src/Services/ConnectionManager.vala:116.33-116.75: warning: Access to possible `null'. Perform a check or use an unsafe cast.
+  116 |         var connection_string = (db_type as DataBaseType).connection_string (data);
+      |                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~        
+../src/Services/ConnectionManager.vala:143.33-143.75: warning: Access to possible `null'. Perform a check or use an unsafe cast.
+  143 |         var connection_string = (db_type as DataBaseType).connection_string (data);
+      |                                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~        
+../src/Partials/LibraryItem.vala:52.9-52.25: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   52 |         get_style_context ().add_class ("library-box");
+      |         ^~~~~~~~~~~~~~~~~                              
+../src/Partials/LibraryItem.vala:55.9-55.29: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   55 |         box.get_style_context ().add_class ("library-inner-box");
+      |         ^~~~~~~~~~~~~~~~~~~~~                                    
+../src/Partials/LibraryItem.vala:59.9-59.35: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   59 |         color_box.get_style_context ().add_class ("library-colorbox");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~                                   
+../src/Partials/LibraryItem.vala:70.13-70.39: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   70 |             color_box.get_style_context ().add_provider (
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~                  
+../src/Partials/LibraryItem.vala:82.9-82.31: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   82 |         title.get_style_context ().add_class ("text-bold");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~                            
+../src/Partials/LibraryItem.vala:94.9-94.40: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   94 |         connect_button.get_style_context ().add_class ("flat");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                       
+../src/Partials/LibraryItem.vala:98.9-98.37: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   98 |         edit_button.get_style_context ().add_class ("flat");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~                       
+../src/Partials/LibraryItem.vala:102.9-102.42: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  102 |         duplicate_button.get_style_context ().add_class ("flat");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                       
+../src/Partials/LibraryItem.vala:106.9-106.39: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  106 |         delete_button.get_style_context ().add_class ("flat");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                       
+../src/Partials/LibraryItem.vala:110.9-110.35: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  110 |         open_menu.get_style_context ().add_class ("library-btn");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~                              
+../src/Partials/LibraryItem.vala:143.9-143.37: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  143 |         motion_grid.get_style_context ().add_class ("grid-motion");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~                              
+../src/Partials/Helpers.vala:79.37-79.58: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   79 |                 var style_context = this.get_style_context ();
+      |                                     ^~~~~~~~~~~~~~~~~~~~~~    
+../src/Partials/Helpers.vala:79.21-79.33: warning: `Gtk.StyleContext' has been deprecated since 4.10
+   79 |                 var style_context = this.get_style_context ();
+      |                     ^~~~~~~~~~~~~                             
+../src/Widgets/ConnectionDialog.vala:32.5-32.40: warning: `Gtk.ColorButton' has been deprecated since 4.10
+   32 |     private Gtk.ColorButton color_picker;
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ 
+../src/Widgets/ConnectionDialog.vala:33.5-33.31: warning: `Gtk.InfoBar' has been deprecated since 4.10
+   33 |     private Gtk.InfoBar infobar;
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~ 
+../src/Widgets/ConnectionDialog.vala:48.5-48.38: warning: `Gtk.ComboBox' has been deprecated since 4.10
+   48 |     private Gtk.ComboBox db_type_entry;
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ 
+../src/Partials/Helpers.vala:49.13-49.43: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   49 |             _label_widget.get_style_context ().add_class ("h4");
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                     
+../src/Widgets/ConnectionDialog.vala:142.9-142.38: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  142 |         header_title.get_style_context ().add_class ("title-2");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                          
+../src/Widgets/ConnectionDialog.vala:149.28-149.42: warning: `Gtk.ColorButton' has been deprecated since 4.10
+  149 |         color_picker = new Gtk.ColorButton ();
+      |                            ^~~~~~~~~~~~~~~    
+../src/Widgets/ConnectionDialog.vala:153.9-153.38: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  153 |         color_picker.get_style_context ().add_class ("color-picker");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                               
+../src/Widgets/ConnectionDialog.vala:187.30-187.42: warning: `Gtk.ListStore' has been deprecated since 4.10
+  187 |         var list_store = new Gtk.ListStore (1, typeof (string));
+      |                              ^~~~~~~~~~~~~                      
+../src/Widgets/ConnectionDialog.vala:187.13-187.22: warning: `Gtk.ListStore' has been deprecated since 4.10
+  187 |         var list_store = new Gtk.ListStore (1, typeof (string));
+      |             ^~~~~~~~~~                                          
+../src/Widgets/ConnectionDialog.vala:190.26-190.29: warning: `Gtk.TreeIter' has been deprecated since 4.10
+  190 |             Gtk.TreeIter iter;
+      |                          ^~~~ 
+../src/Widgets/ConnectionDialog.vala:195.29-195.40: warning: `Gtk.ComboBox' has been deprecated since 4.10
+  195 |         db_type_entry = new Gtk.ComboBox.with_model (list_store);
+      |                             ^~~~~~~~~~~~                         
+../src/Widgets/ConnectionDialog.vala:196.24-196.43: warning: `Gtk.CellRendererText' has been deprecated since 4.10
+  196 |         var cell = new Gtk.CellRendererText ();
+      |                        ^~~~~~~~~~~~~~~~~~~~    
+../src/Widgets/ConnectionDialog.vala:196.13-196.16: warning: `Gtk.CellRendererText' has been deprecated since 4.10
+  196 |         var cell = new Gtk.CellRendererText ();
+      |             ^~~~                               
+../src/Widgets/ConnectionDialog.vala:269.31-269.51: warning: `Gtk.FileChooserNative' has been deprecated since 4.10
+  269 |             var chooser = new Gtk.FileChooserNative (
+      |                               ^~~~~~~~~~~~~~~~~~~~~  
+../src/Widgets/ConnectionDialog.vala:269.17-269.23: warning: `Gtk.FileChooserNative' has been deprecated since 4.10
+  269 |             var chooser = new Gtk.FileChooserNative (
+      |                 ^~~~~~~                              
+../src/Widgets/ConnectionDialog.vala:360.31-360.51: warning: `Gtk.FileChooserNative' has been deprecated since 4.10
+  360 |             var chooser = new Gtk.FileChooserNative (
+      |                               ^~~~~~~~~~~~~~~~~~~~~  
+../src/Widgets/ConnectionDialog.vala:360.17-360.23: warning: `Gtk.FileChooserNative' has been deprecated since 4.10
+  360 |             var chooser = new Gtk.FileChooserNative (
+      |                 ^~~~~~~                              
+../src/Widgets/ConnectionDialog.vala:392.31-392.51: warning: `Gtk.FileChooserNative' has been deprecated since 4.10
+  392 |             var chooser = new Gtk.FileChooserNative (
+      |                               ^~~~~~~~~~~~~~~~~~~~~  
+../src/Widgets/ConnectionDialog.vala:392.17-392.23: warning: `Gtk.FileChooserNative' has been deprecated since 4.10
+  392 |             var chooser = new Gtk.FileChooserNative (
+      |                 ^~~~~~~                              
+../src/Widgets/ConnectionDialog.vala:419.23-419.33: warning: `Gtk.InfoBar' has been deprecated since 4.10
+  419 |         infobar = new Gtk.InfoBar ();
+      |                       ^~~~~~~~~~~    
+../src/Widgets/ConnectionDialog.vala:421.9-421.33: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  421 |         infobar.get_style_context ().add_class ("inline");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~                         
+../src/Widgets/ConnectionDialog.vala:665.31-665.47: warning: `Gtk.Dialog' has been deprecated since 4.10
+  665 |     private void on_response (Gtk.Dialog source, int response_id) {
+      |                               ^~~~~~~~~~~~~~~~~                    
+../src/Widgets/DatabaseSelector.vala:22.5-22.31: warning: Query.Widgets.DatabaseSelector.popover hides inherited field `Gtk.MenuButton.popover'. Use the `new' keyword if hiding was intentional
+   22 |     private Gtk.Popover popover;
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~ 
+../src/Widgets/DatabaseSelector.vala:53.9-53.39: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   53 |         add_db_button.get_style_context ().add_class ("flat");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                       
+../src/Widgets/DatabaseSelector.vala:63.9-63.34: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   63 |         list_box.get_style_context ().add_class ("navigation-sidebar");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~                                     
+../src/Layouts/HeaderBar.vala:64.9-64.41: error: The name `show_title_buttons' does not exist in the context of `Adw.HeaderBar' (libadwaita-1)
+   64 |         left_headerbar.show_title_buttons = true;
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~        
+../src/Layouts/HeaderBar.vala:25.5-25.39: note: `left_headerbar' was declared here
+   25 |     public Adw.HeaderBar left_headerbar { get; private set; }
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                      
+../src/Layouts/HeaderBar.vala:67.9-67.42: error: The name `show_title_buttons' does not exist in the context of `Adw.HeaderBar' (libadwaita-1)
+   67 |         right_headerbar.show_title_buttons = true;
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~        
+../src/Layouts/HeaderBar.vala:26.5-26.40: note: `right_headerbar' was declared here
+   26 |     public Adw.HeaderBar right_headerbar { get; private set; }
+      |     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                      
+../src/Layouts/HeaderBar.vala:220.9-220.32: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  220 |         button.get_style_context ().add_class ("flat");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~                       
+../src/Partials/ButtonType.vala:40.13-40.29: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   40 |             get_style_context ().add_class ("flat");
+      |             ^~~~~~~~~~~~~~~~~                       
+../src/Layouts/Views/Structure.vala:204.21-205.41: warning: Access to possible `null'. Perform a check or use an unsafe cast.
+  204 |         var query = (window.main.connection_manager.db_type as DataBaseType)
+      |                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  205 |                     .show_table_structure (table_name, sortby, sort);
+      | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                            
+../src/Layouts/Views/Structure.vala:75.9-75.40: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   75 |         floating_badge.get_style_context ().add_class ("floating-status-badge");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                        
+../src/Layouts/Views/Content.vala:270.21-271.39: warning: Access to possible `null'. Perform a check or use an unsafe cast.
+  270 |         var query = (window.main.connection_manager.db_type as DataBaseType)
+      |                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  271 |                     .show_table_content (table_name, table_count, current_page, sortby, sort);
+      | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                                       
+../src/Layouts/Views/Content.vala:157.9-157.38: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  157 |         pages_button.get_style_context ().add_class ("flat");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                       
+../src/Layouts/Views/Content.vala:89.9-89.40: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   89 |         floating_badge.get_style_context ().add_class ("floating-status-badge");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                        
+../src/Layouts/Views/Relations.vala:204.21-205.41: warning: Access to possible `null'. Perform a check or use an unsafe cast.
+  204 |         var query = (window.main.connection_manager.db_type as DataBaseType)
+      |                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+  205 |                     .show_table_relations (table_name, database, sortby, sort);
+      | ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                      
+../src/Layouts/Views/Relations.vala:75.9-75.40: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   75 |         floating_badge.get_style_context ().add_class ("floating-status-badge");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                        
+../src/Layouts/Views/Query.vala:126.13-126.41: warning: `Gtk.CssProvider.load_from_data' has been deprecated since 4.12
+  126 |             style_provider.load_from_data ("
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~   
+../src/Layouts/Views/Query.vala:131.13-131.43: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  131 |             query_builder.get_style_context ().add_provider (
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                  
+../src/Layouts/Views/Query.vala:245.9-245.36: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  245 |         action_bar.get_style_context ().add_class ("library-titlebar");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~                                   
+../src/Partials/Helpers.vala:148.13-148.29: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  148 |             get_style_context ().add_class ("suggested-action");
+      |             ^~~~~~~~~~~~~~~~~                                   
+../src/Partials/Helpers.vala:149.13-149.29: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  149 |             get_style_context ().add_class ("notebook-temp-fix");
+      |             ^~~~~~~~~~~~~~~~~                                    
+../src/Layouts/Views/Query.vala:258.9-258.36: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  258 |         error_grid.get_style_context ().add_class ("query-error");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~                              
+../src/Layouts/Views/Query.vala:271.9-271.34: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  271 |         info_bar.get_style_context ().add_class ("library-toolbar");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~                                  
+../src/Layouts/Views/Query.vala:346.9-346.39: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  346 |         export_button.get_style_context ().add_class ("flat");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                       
+../src/Layouts/Views/Query.vala:545.31-545.51: warning: `Gtk.FileChooserNative' has been deprecated since 4.10
+  545 |         var save_dialog = new Gtk.FileChooserNative (_("Pick a file"),
+      |                               ^~~~~~~~~~~~~~~~~~~~~                   
+../src/Layouts/Views/Query.vala:545.13-545.23: warning: `Gtk.FileChooserNative' has been deprecated since 4.10
+  545 |         var save_dialog = new Gtk.FileChooserNative (_("Pick a file"),
+      |             ^~~~~~~~~~~                                               
+../src/Partials/DataBasePanel.vala:63.9-63.31: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   63 |         panel.get_style_context ().add_class ("database-panel");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~                                 
+../src/Partials/DataBasePanel.vala:67.9-67.31: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   67 |         title.get_style_context ().add_class ("h4");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~                     
+../src/Partials/DataBasePanel.vala:85.9-85.38: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   85 |         buttons_area.get_style_context ().add_class ("database-panel-bottom");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                        
+../src/Partials/DataBasePanel.vala:94.9-94.37: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   94 |         button_save.get_style_context ().add_class ("suggested-action");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                   
+../src/Layouts/DataBaseSchema.vala:420.21-420.92: warning: Access to possible `null'. Perform a check or use an unsafe cast.
+  420 |         var query = (window.main.connection_manager.db_type as DataBaseType).create_database (name);
+      |                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~        
+../src/Layouts/DataBaseSchema.vala:216.21-216.88: warning: Access to possible `null'. Perform a check or use an unsafe cast.
+  216 |         var query = (window.main.connection_manager.db_type as DataBaseType).show_schema ();
+      |                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~    
+../src/Layouts/DataBaseSchema.vala:320.21-320.92: warning: Access to possible `null'. Perform a check or use an unsafe cast.
+  320 |         var query = (window.main.connection_manager.db_type as DataBaseType).show_table_list (database);
+      |                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~            
+../src/Layouts/DataBaseSchema.vala:253.9-253.37: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  253 |         source_list.get_style_context ().add_class ("navigation-sidebar");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                     
+../src/Partials/DatabaseTable.vala:72.9-72.38: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   72 |         badge_widget.get_style_context ().add_class ("dim-label");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                            
+../src/Partials/DatabaseTable.vala:32.5-32.22: warning: Query.Partials.DataBaseTable.name hides inherited property `Gtk.Widget.name'. Use the `new' keyword if hiding was intentional
+   32 |     public string name {
+      |     ^~~~~~~~~~~~~~~~~~  
+../src/Layouts/DataBaseSchema.vala:326.21-326.92: warning: Access to possible `null'. Perform a check or use an unsafe cast.
+  326 |         var query = (window.main.connection_manager.db_type as DataBaseType).show_table_list (table);
+      |                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~         
+../src/Layouts/DataBaseSchema.vala:360.21-360.92: warning: Access to possible `null'. Perform a check or use an unsafe cast.
+  360 |         var query = (window.main.connection_manager.db_type as DataBaseType).edit_table_name (old_name, new_name);
+      |                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                      
+../src/Partials/DataBasePanel.vala:102.9-102.37: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  102 |         button_edit.get_style_context ().add_class ("suggested-action");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~                                   
+../src/Layouts/DataBaseSchema.vala:436.21-436.92: warning: Access to possible `null'. Perform a check or use an unsafe cast.
+  436 |         var query = (window.main.connection_manager.db_type as DataBaseType).create_database (name);
+      |                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~        
+../src/Layouts/DataBaseSchema.vala:450.25-450.95: warning: Access to possible `null'. Perform a check or use an unsafe cast.
+  450 |                         (window.main.connection_manager.db_type as DataBaseType).transfer_table (
+      |                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~  
+../src/Layouts/DataBaseSchema.vala:466.13-466.84: warning: Access to possible `null'. Perform a check or use an unsafe cast.
+  466 |             (window.main.connection_manager.db_type as DataBaseType).delete_database (current_db)
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~             
+../src/Layouts/DataBaseSchema.vala:478.13-478.84: warning: Access to possible `null'. Perform a check or use an unsafe cast.
+  478 |             (window.main.connection_manager.db_type as DataBaseType).delete_database (
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~  
+../src/Layouts/DataBaseSchema.vala:71.9-71.38: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   71 |         tables_label.get_style_context ().add_class ("dim-label");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                            
+../src/Layouts/DataBaseSchema.vala:74.9-74.39: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   74 |         add_table_btn.get_style_context ().add_class ("flat");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                       
+../src/Layouts/DataBaseSchema.vala:79.9-79.43: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   79 |         search_toggle_btn.get_style_context ().add_class ("flat");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                       
+../src/Widgets/QueryParamsDialog.vala:145.9-145.31: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  145 |         entry.get_style_context ().remove_class ("error");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~                           
+../src/Widgets/QueryParamsDialog.vala:148.13-148.35: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  148 |             entry.get_style_context ().add_class ("error");
+      |             ^~~~~~~~~~~~~~~~~~~~~~~                        
+../src/Widgets/QueryParamsDialog.vala:156.13-156.35: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  156 |             entry.get_style_context ().add_class ("error");
+      |             ^~~~~~~~~~~~~~~~~~~~~~~                        
+../src/Widgets/QueryParamsDialog.vala:214.31-214.47: warning: `Gtk.Dialog' has been deprecated since 4.10
+  214 |     private void on_response (Gtk.Dialog source, int response_id) {
+      |                               ^~~~~~~~~~~~~~~~~                    
+../src/Layouts/DataBaseView.vala:144.9-144.39: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  144 |         font_size_box.get_style_context ().add_class ("linked");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                         
+../src/Layouts/DataBaseView.vala:153.42-153.77: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  153 |         var color_button_white_context = color_button_white.get_style_context ();
+      |                                          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~    
+../src/Layouts/DataBaseView.vala:153.13-153.38: warning: `Gtk.StyleContext' has been deprecated since 4.10
+  153 |         var color_button_white_context = color_button_white.get_style_context ();
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~                                           
+../src/Layouts/DataBaseView.vala:162.42-162.77: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  162 |         var color_button_light_context = color_button_light.get_style_context ();
+      |                                          ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~    
+../src/Layouts/DataBaseView.vala:162.13-162.38: warning: `Gtk.StyleContext' has been deprecated since 4.10
+  162 |         var color_button_light_context = color_button_light.get_style_context ();
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~                                           
+../src/Layouts/DataBaseView.vala:171.41-171.75: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  171 |         var color_button_dark_context = color_button_dark.get_style_context ();
+      |                                         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~    
+../src/Layouts/DataBaseView.vala:171.13-171.37: warning: `Gtk.StyleContext' has been deprecated since 4.10
+  171 |         var color_button_dark_context = color_button_dark.get_style_context ();
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~                                          
+../src/Layouts/DataBaseView.vala:189.9-189.36: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  189 |         font_style.get_style_context ().add_class ("flat");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~                       
+../src/Layouts/DataBaseView.vala:220.17-220.85: warning: Access to possible `null'. Perform a check or use an unsafe cast.
+  220 |                 (query.selected_page.child as Layouts.Views.Query).update_color_style ();
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~    
+../src/Layouts/DataBaseView.vala:227.17-227.85: warning: Access to possible `null'. Perform a check or use an unsafe cast.
+  227 |                 (query.selected_page.child as Layouts.Views.Query).update_color_style ();
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~    
+../src/Layouts/DataBaseView.vala:234.17-234.85: warning: Access to possible `null'. Perform a check or use an unsafe cast.
+  234 |                 (query.selected_page.child as Layouts.Views.Query).update_color_style ();
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~    
+../src/Services/ActionManager.vala:110.13-110.95: warning: Access to possible `null'. Perform a check or use an unsafe cast.
+  110 |             (window.main.database_view.query.selected_page.child as Layouts.Views.Query).buffer.text = "";
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~           
+../src/Services/ActionManager.vala:111.13-111.102: warning: Access to possible `null'. Perform a check or use an unsafe cast.
+  111 |             (window.main.database_view.query.selected_page.child as Layouts.Views.Query).export_button.sensitive = false;
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~                   
+../src/Layouts/Main.vala:86.21-86.53: warning: `Gtk.Widget.get_allocated_width' has been deprecated since 4.12
+   86 |         int width = sidebar_stack.get_allocated_width ();
+      |                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~    
+../src/Window.vala:83.17-84.23: warning: Access to possible `null'. Perform a check or use an unsafe cast.
+   83 |                 (main.database_view.query.selected_page.child as Layouts.Views.Query)
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+   84 |                 .panels.get_position ();
+      | ~~~~~~~~~~~~~~~~~~~~~~~                 
+../src/Services/ActionManager.vala:230.23-230.111: warning: Access to possible `null'. Perform a check or use an unsafe cast.
+  230 |         string font = (window.main.database_view.query.selected_page.child as Layouts.Views.Query).default_font;
+      |                       ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ 
+../src/Services/ActionManager.vala:172.9-172.102: warning: Access to possible `null'. Perform a check or use an unsafe cast.
+  172 |         (window.main.database_view.query.selected_page.child as Layouts.Views.Query).update_font_style ();
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~    
+../src/Services/ActionManager.vala:224.23-224.111: warning: Access to possible `null'. Perform a check or use an unsafe cast.
+  224 |         string font = (window.main.database_view.query.selected_page.child as Layouts.Views.Query).default_font;
+      |                       ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ 
+../src/Services/ActionManager.vala:208.9-208.102: warning: Access to possible `null'. Perform a check or use an unsafe cast.
+  208 |         (window.main.database_view.query.selected_page.child as Layouts.Views.Query).update_font_style ();
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~    
+../src/Layouts/HeaderBar.vala:84.9-84.37: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   84 |         title_label.get_style_context ().add_class ("title");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~                        
+../src/Layouts/HeaderBar.vala:213.9-213.32: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  213 |         button.get_style_context ().add_class ("flat");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~                       
+../src/Layouts/Library.vala:300.53-300.56: warning: Argument 2: Cannot pass null to non-null parameter type
+  300 |             init_connection_begin (connection_data, null, null);
+      |                                                     ^~~~        
+../src/Layouts/Library.vala:300.59-300.62: warning: Argument 3: Cannot pass null to non-null parameter type
+  300 |             init_connection_begin (connection_data, null, null);
+      |                                                           ^~~~  
+../src/Layouts/Library.vala:322.42-322.45: warning: Argument 2: Cannot pass null to non-null parameter type
+  322 |             init_connection_begin (data, null, null);
+      |                                          ^~~~        
+../src/Layouts/Library.vala:322.48-322.51: warning: Argument 3: Cannot pass null to non-null parameter type
+  322 |             init_connection_begin (data, null, null);
+      |                                                ^~~~  
+../src/Layouts/Library.vala:342.31-342.51: warning: `Gtk.FileChooserNative' has been deprecated since 4.10
+  342 |         var save_dialog = new Gtk.FileChooserNative (_("Pick a file"),
+      |                               ^~~~~~~~~~~~~~~~~~~~~                   
+../src/Layouts/Library.vala:342.13-342.23: warning: `Gtk.FileChooserNative' has been deprecated since 4.10
+  342 |         var save_dialog = new Gtk.FileChooserNative (_("Pick a file"),
+      |             ^~~~~~~~~~~                                               
+../src/Layouts/Library.vala:42.9-42.37: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   42 |         motion_grid.get_style_context ().add_class ("grid-motion");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~                              
+../src/Partials/Helpers.vala:25.13-25.29: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   25 |             get_style_context ().add_class ("library-titlebar");
+      |             ^~~~~~~~~~~~~~~~~                                   
+../src/Partials/Helpers.vala:28.13-28.35: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   28 |             title.get_style_context ().add_class ("h4");
+      |             ^~~~~~~~~~~~~~~~~~~~~~~                     
+../src/Layouts/Library.vala:56.9-56.33: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   56 |         toolbar.get_style_context ().add_class ("library-toolbar");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~                                  
+../src/Layouts/Welcome.vala:85.31-85.51: warning: `Gtk.FileChooserNative' has been deprecated since 4.10
+   85 |         var open_dialog = new Gtk.FileChooserNative (_("Select a file"),
+      |                               ^~~~~~~~~~~~~~~~~~~~~                     
+../src/Layouts/Welcome.vala:85.13-85.23: warning: `Gtk.FileChooserNative' has been deprecated since 4.10
+   85 |         var open_dialog = new Gtk.FileChooserNative (_("Select a file"),
+      |             ^~~~~~~~~~~                                                 
+../src/Layouts/Welcome.vala:97.13-97.23: warning: `Gtk.FileChooserNative' has been deprecated since 4.10
+   97 |         var open_dialog = dialog as Gtk.FileChooserNative;
+      |             ^~~~~~~~~~~                                   
+../src/Layouts/Welcome.vala:45.9-45.34: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   45 |         list_box.get_style_context ().add_class ("boxed-list");
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~                             
+../src/Application.vala:110.9-110.24: warning: `Gtk.StyleContext' has been deprecated since 4.10
+  110 |         Gtk.StyleContext.add_provider_for_display (
+      |         ^~~~~~~~~~~~~~~~                           
+../src/Partials/Helpers.vala:88.17-88.33: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   88 |                 get_style_context ().add_class ("row-odd");
+      |                 ^~~~~~~~~~~~~~~~~                          
+../src/Partials/Helpers.vala:90.17-90.33: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   90 |                 get_style_context ().add_class ("row-even");
+      |                 ^~~~~~~~~~~~~~~~~                           
+../src/Partials/Helpers.vala:94.13-94.35: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+   94 |             title.get_style_context ().add_class ("h4");
+      |             ^~~~~~~~~~~~~~~~~~~~~~~                     
+../src/Partials/Helpers.vala:120.13-120.29: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  120 |             get_style_context ().add_class ("accent");
+      |             ^~~~~~~~~~~~~~~~~                         
+../src/Partials/Helpers.vala:121.13-121.29: warning: `Gtk.Widget.get_style_context' has been deprecated since 4.10
+  121 |             get_style_context ().add_class ("flat");
+      |             ^~~~~~~~~~~~~~~~~                       
+Compilation failed: 2 error(s), 124 warning(s)
+ninja: build stopped: subcommand failed.

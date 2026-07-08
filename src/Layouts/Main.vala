@@ -63,13 +63,25 @@ public class Query.Layouts.Main : Gtk.Box {
     }
 
     public void build_sidebar () {
-        var sidebar_page = new Adw.NavigationPage (sidebar_stack, "sidebar");
+        var toolbar_view = new Adw.ToolbarView ();
+        var handle = new Gtk.WindowHandle ();
+        handle.set_child (window.headerbar.left_headerbar);
+        toolbar_view.add_top_bar (handle);
+        toolbar_view.set_content (sidebar_stack);
+
+        var sidebar_page = new Adw.NavigationPage (toolbar_view, "sidebar");
         sidebar_page.tag = "sidebar";
         split_view.sidebar = sidebar_page;
     }
 
     public void build_main () {
-        var content_page = new Adw.NavigationPage (main_stack, "content");
+        var toolbar_view = new Adw.ToolbarView ();
+        var handle = new Gtk.WindowHandle ();
+        handle.set_child (window.headerbar.right_headerbar);
+        toolbar_view.add_top_bar (handle);
+        toolbar_view.set_content (main_stack);
+
+        var content_page = new Adw.NavigationPage (toolbar_view, "content");
         content_page.tag = "content";
         split_view.content = content_page;
     }

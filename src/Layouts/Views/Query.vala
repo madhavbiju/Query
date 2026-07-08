@@ -307,7 +307,7 @@ public class Query.Layouts.Views.Query : Gtk.Box {
     public Gtk.Grid build_results_msg () {
         var result_box = new Gtk.Grid ();
 
-        icon_success = new Gtk.Image.from_icon_name ("process-completed-symbolic");
+        icon_success = new Gtk.Image.from_icon_name ("emblem-ok-symbolic");
         icon_success.margin_start = 6;
         icon_success.visible = false;
 
@@ -359,14 +359,14 @@ public class Query.Layouts.Views.Query : Gtk.Box {
 
         var export_csv = new Gtk.Button ();
         export_csv.label = _("Export as CSV");
-        export_csv.icon_name = "x-office-spreadsheet";
+        export_csv.icon_name = "x-office-spreadsheet-symbolic";
         export_csv.clicked.connect (() => {
             export_results (1);
         });
 
         var export_text = new Gtk.Button ();
         export_text.label = _("Export as Text");
-        export_text.icon_name = "text-x-generic";
+        export_text.icon_name = "text-x-generic-symbolic";
         export_text.clicked.connect (() => {
             export_results (2);
         });
@@ -475,7 +475,7 @@ public class Query.Layouts.Views.Query : Gtk.Box {
         result_message.label = _("%d Total Results").printf (response_data.get_n_rows ());
         show_result_icon (true);
 
-        scroll_results.set_child (result_data);
+        scroll_results.set_child (result_data.column_view);
 
         export_button.sensitive = response_data.get_n_rows () == 0 ? false : true;
     }
