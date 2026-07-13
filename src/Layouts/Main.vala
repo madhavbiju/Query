@@ -69,7 +69,7 @@ public class Query.Layouts.Main : Gtk.Box {
         toolbar_view.add_top_bar (handle);
         toolbar_view.set_content (sidebar_stack);
 
-        var sidebar_page = new Adw.NavigationPage (toolbar_view, "sidebar");
+        var sidebar_page = new Adw.NavigationPage (toolbar_view, "");
         sidebar_page.tag = "sidebar";
         split_view.sidebar = sidebar_page;
     }
@@ -81,7 +81,7 @@ public class Query.Layouts.Main : Gtk.Box {
         toolbar_view.add_top_bar (handle);
         toolbar_view.set_content (main_stack);
 
-        var content_page = new Adw.NavigationPage (toolbar_view, "content");
+        var content_page = new Adw.NavigationPage (toolbar_view, "");
         content_page.tag = "content";
         split_view.content = content_page;
     }

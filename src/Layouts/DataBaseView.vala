@@ -121,7 +121,7 @@ public class Query.Layouts.DataBaseView : Gtk.Box {
             }
         });
 
-        var view_options = new Gtk.Grid ();
+        var view_options = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
         view_options.hexpand = true;
         view_options.halign = Gtk.Align.END;
         view_options.valign = Gtk.Align.CENTER;
@@ -129,19 +129,24 @@ public class Query.Layouts.DataBaseView : Gtk.Box {
         var zoom_out_button = new Gtk.Button.from_icon_name ("zoom-out-symbolic");
         zoom_out_button.action_name = Query.Services.ActionManager.ACTION_PREFIX + Query.Services.ActionManager.ACTION_ZOOM_OUT;
         zoom_out_button.tooltip_markup = accel_tooltip (_("Zoom Out"), "<Control>minus");
+        zoom_out_button.add_css_class ("flat");
+        zoom_out_button.add_css_class ("circular");
 
         var zoom_default_button = new Gtk.Button.with_label (
             "%.0f%%".printf (window.action_manager.get_current_font_size () * 10)
         );
         zoom_default_button.action_name = Query.Services.ActionManager.ACTION_PREFIX + Query.Services.ActionManager.ACTION_ZOOM_DEFAULT;
         zoom_default_button.tooltip_markup = accel_tooltip (_("Zoom 1:1"), "<Control>0");
+        zoom_default_button.add_css_class ("flat");
+        zoom_default_button.hexpand = true;
 
         var zoom_in_button = new Gtk.Button.from_icon_name ("zoom-in-symbolic");
         zoom_in_button.action_name = Query.Services.ActionManager.ACTION_PREFIX + Query.Services.ActionManager.ACTION_ZOOM_IN;
         zoom_in_button.tooltip_markup = accel_tooltip (_("Zoom In"), "<Control>plus");
+        zoom_in_button.add_css_class ("flat");
+        zoom_in_button.add_css_class ("circular");
 
-        var font_size_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 0);
-        font_size_box.get_style_context ().add_class ("linked");
+        var font_size_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 4);
         font_size_box.append (zoom_out_button);
         font_size_box.append (zoom_default_button);
         font_size_box.append (zoom_in_button);
@@ -150,44 +155,64 @@ public class Query.Layouts.DataBaseView : Gtk.Box {
         color_button_white.halign = Gtk.Align.CENTER;
         color_button_white.tooltip_text = _("High Contrast");
 
-        var color_button_white_context = color_button_white.get_style_context ();
-        color_button_white_context.add_class ("color-button");
-        color_button_white_context.add_class ("color-white");
+        color_button_white.add_css_class ("color-button");
+        color_button_white.add_css_class ("color-white");
 
         var color_button_light = new Gtk.CheckButton ();
         color_button_light.group = color_button_white;
         color_button_light.halign = Gtk.Align.CENTER;
         color_button_light.tooltip_text = _("Solarized Light");
 
-        var color_button_light_context = color_button_light.get_style_context ();
-        color_button_light_context.add_class ("color-button");
-        color_button_light_context.add_class ("color-light");
+        color_button_light.add_css_class ("color-button");
+        color_button_light.add_css_class ("color-light");
 
         var color_button_dark = new Gtk.CheckButton ();
         color_button_dark.group = color_button_white;
         color_button_dark.halign = Gtk.Align.CENTER;
         color_button_dark.tooltip_text = _("Solarized Dark");
 
-        var color_button_dark_context = color_button_dark.get_style_context ();
-        color_button_dark_context.add_class ("color-button");
-        color_button_dark_context.add_class ("color-dark");
+        color_button_dark.add_css_class ("color-button");
+        color_button_dark.add_css_class ("color-dark");
 
-        var menu_grid = new Gtk.Grid ();
-        menu_grid.margin_bottom = 12;
-        menu_grid.orientation = Gtk.Orientation.VERTICAL;
-        menu_grid.width_request = 200;
-        menu_grid.attach (font_size_box, 0, 0, 3, 1);
-        menu_grid.attach (color_button_white, 0, 1, 1, 1);
-        menu_grid.attach (color_button_light, 1, 1, 1, 1);
-        menu_grid.attach (color_button_dark, 2, 1, 1, 1);
+        var color_button_gtk_dark = new Gtk.CheckButton ();
+        color_button_gtk_dark.group = color_button_white;
+        color_button_gtk_dark.halign = Gtk.Align.CENTER;
+        color_button_gtk_dark.tooltip_text = _("Dark");
+
+        color_button_gtk_dark.add_css_class ("color-button");
+        color_button_gtk_dark.add_css_class ("color-gtk-dark");
+
+        var color_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 10);
+        color_box.halign = Gtk.Align.CENTER;
+        color_box.append (color_button_white);
+        color_box.append (color_button_light);
+        color_box.append (color_button_dark);
+        color_box.append (color_button_gtk_dark);
+
+        var zoom_sep = new Gtk.Separator (Gtk.Orientation.HORIZONTAL);
+
+        var menu_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 10);
+        menu_box.margin_top = 6;
+        menu_box.margin_bottom = 6;
+        menu_box.margin_start = 6;
+        menu_box.margin_end = 6;
+        menu_box.width_request = 180;
+        menu_box.append (font_size_box);
+        menu_box.append (zoom_sep);
+        menu_box.append (color_box);
 
         var menu = new Gtk.Popover ();
-        menu.set_child (menu_grid);
+        menu.set_child (menu_box);
+
+        var font_style_icon = new Gtk.Image.from_icon_name ("font-x-generic-symbolic");
+        font_style_icon.margin_top = 3;
+        font_style_icon.margin_bottom = 3;
+        font_style_icon.margin_start = 3;
+        font_style_icon.margin_end = 3;
 
         font_style = new Gtk.MenuButton ();
-        font_style.margin_end = 9;
-        font_style.get_style_context ().add_class ("flat");
-        font_style.set_icon_name ("font-x-generic-symbolic");
+        font_style.add_css_class ("flat");
+        font_style.set_child (font_style_icon);
         font_style.tooltip_text = _("Change Text Style");
         font_style.popover = menu;
         font_style.can_focus = false;
@@ -202,8 +227,14 @@ public class Query.Layouts.DataBaseView : Gtk.Box {
             zoom_default_button.label = "%.0f%%".printf (window.action_manager.get_current_font_size () * 10);
         });
 
-        switch (Query.settings.style_scheme) {
+        string active_scheme = Query.settings.style_scheme;
+        if (active_scheme == "auto" || active_scheme == "") {
+            active_scheme = Adw.StyleManager.get_default ().dark ? "Adwaita-dark" : "classic";
+        }
+
+        switch (active_scheme) {
             case "high-contrast":
+            case "classic":
                 color_button_white.active = true;
                 break;
             case "solarized-light":
@@ -212,7 +243,18 @@ public class Query.Layouts.DataBaseView : Gtk.Box {
             case "solarized-dark":
                 color_button_dark.active = true;
                 break;
+            case "Adwaita-dark":
+            case "oblivion":
+                color_button_gtk_dark.active = true;
+                break;
         }
+
+        color_button_gtk_dark.toggled.connect (() => {
+            if (color_button_gtk_dark.active) {
+                Query.settings.style_scheme = "Adwaita-dark";
+                (query.selected_page.child as Layouts.Views.Query).update_color_style ();
+            }
+        });
 
         color_button_dark.toggled.connect (() => {
             if (color_button_dark.active) {

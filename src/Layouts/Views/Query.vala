@@ -138,7 +138,11 @@ public class Query.Layouts.Views.Query : Gtk.Box {
     }
 
     public void update_color_style () {
-        buffer.style_scheme = style_scheme_manager.get_scheme (global::Query.settings.style_scheme);
+        string scheme_id = global::Query.settings.style_scheme;
+        if (scheme_id == "auto" || scheme_id == "") {
+            scheme_id = Adw.StyleManager.get_default ().dark ? "Adwaita-dark" : "classic";
+        }
+        buffer.style_scheme = style_scheme_manager.get_scheme (scheme_id);
     }
 
     /**
@@ -233,19 +237,19 @@ public class Query.Layouts.Views.Query : Gtk.Box {
         }
     }
 
-    public Gtk.Grid results_view () {
-        var results_view = new Gtk.Grid ();
+    public Gtk.Box results_view () {
+        var results_view = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
 
         spinner = new Gtk.Spinner ();
         spinner.hexpand = true;
         spinner.halign = Gtk.Align.END;
         spinner.margin_top = spinner.margin_bottom = spinner.margin_start = spinner.margin_end = 10;
 
-        var action_bar = new Gtk.Grid ();
-        action_bar.get_style_context ().add_class ("library-titlebar");
-        action_bar.attach (build_loading_msg (), 0, 0, 1, 1);
-        action_bar.attach (spinner, 1, 0, 1, 1);
-        action_bar.attach (build_run_button (), 2, 0, 1, 1);
+        var action_bar = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
+        action_bar.add_css_class ("library-titlebar");
+        action_bar.append (build_loading_msg ());
+        action_bar.append (spinner);
+        action_bar.append (build_run_button ());
 
         scroll_results = new Gtk.ScrolledWindow ();
         scroll_results.set_policy (Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.AUTOMATIC);
@@ -254,28 +258,28 @@ public class Query.Layouts.Views.Query : Gtk.Box {
 
         error_revealer = new Gtk.Revealer ();
 
-        var error_grid = new Gtk.Grid ();
-        error_grid.get_style_context ().add_class ("query-error");
-        error_grid.hexpand = true;
-        error_grid.margin_top = error_grid.margin_bottom = error_grid.margin_start = error_grid.margin_end = 6;
+        var error_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
+        error_box.add_css_class ("query-error");
+        error_box.hexpand = true;
+        error_box.margin_top = error_box.margin_bottom = error_box.margin_start = error_box.margin_end = 6;
 
         error_message = new Gtk.Label ("");
         error_message.wrap = true;
         error_message.margin_top = error_message.margin_bottom = error_message.margin_start = error_message.margin_end = 6;
-        error_grid.attach (error_message, 0, 0, 1, 1);
+        error_box.append (error_message);
 
-        error_revealer.set_child (error_grid);
+        error_revealer.set_child (error_box);
         error_revealer.reveal_child = false;
 
-        var info_bar = new Gtk.Grid ();
-        info_bar.get_style_context ().add_class ("library-toolbar");
-        info_bar.attach (build_results_msg (), 0, 0, 1, 1);
-        info_bar.attach (build_export_btn (), 1, 0, 1, 1);
+        var info_bar = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
+        info_bar.add_css_class ("library-toolbar");
+        info_bar.append (build_results_msg ());
+        info_bar.append (build_export_btn ());
 
-        results_view.attach (action_bar, 0, 0, 1, 1);
-        results_view.attach (error_revealer, 0, 1, 1, 1);
-        results_view.attach (scroll_results, 0, 2, 1, 1);
-        results_view.attach (info_bar, 0, 3, 1, 1);
+        results_view.append (action_bar);
+        results_view.append (error_revealer);
+        results_view.append (scroll_results);
+        results_view.append (info_bar);
 
         return results_view;
     }
@@ -304,8 +308,8 @@ public class Query.Layouts.Views.Query : Gtk.Box {
         return run_button;
     }
 
-    public Gtk.Grid build_results_msg () {
-        var result_box = new Gtk.Grid ();
+    public Gtk.Box build_results_msg () {
+        var result_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
 
         icon_success = new Gtk.Image.from_icon_name ("emblem-ok-symbolic");
         icon_success.margin_start = 6;
@@ -321,9 +325,9 @@ public class Query.Layouts.Views.Query : Gtk.Box {
         result_message.hexpand = true;
         result_message.wrap = true;
 
-        result_box.attach (icon_success, 0, 0, 1, 1);
-        result_box.attach (icon_fail, 1, 0, 1, 1);
-        result_box.attach (result_message, 2, 0, 1, 1);
+        result_box.append (icon_success);
+        result_box.append (icon_fail);
+        result_box.append (result_message);
 
         return result_box;
     }
@@ -343,7 +347,7 @@ public class Query.Layouts.Views.Query : Gtk.Box {
     public Gtk.Widget build_export_btn () {
         var export_image = new Gtk.Image.from_icon_name ("document-save-symbolic");
         export_button = new Gtk.MenuButton ();
-        export_button.get_style_context ().add_class ("flat");
+        export_button.add_css_class ("flat");
         
         var export_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
         export_box.append (export_image);
@@ -351,11 +355,10 @@ public class Query.Layouts.Views.Query : Gtk.Box {
         export_button.set_child (export_box);
         export_button.can_focus = false;
 
-        var menu_grid = new Gtk.Grid ();
-        menu_grid.hexpand = true;
-        menu_grid.vexpand = true;
-        menu_grid.margin_top = menu_grid.margin_bottom = 3;
-        menu_grid.orientation = Gtk.Orientation.VERTICAL;
+        var menu_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 3);
+        menu_box.hexpand = true;
+        menu_box.vexpand = true;
+        menu_box.margin_top = menu_box.margin_bottom = 3;
 
         var export_csv = new Gtk.Button ();
         export_csv.label = _("Export as CSV");
@@ -371,11 +374,11 @@ public class Query.Layouts.Views.Query : Gtk.Box {
             export_results (2);
         });
 
-        menu_grid.attach (export_csv, 0, 1, 1, 1);
-        menu_grid.attach (export_text, 0, 2, 1, 1);
+        menu_box.append (export_csv);
+        menu_box.append (export_text);
 
         var export_menu = new Gtk.Popover ();
-        export_menu.set_child (menu_grid);
+        export_menu.set_child (menu_box);
 
         export_button.popover = export_menu;
         export_button.direction = Gtk.ArrowType.UP;
@@ -408,8 +411,7 @@ public class Query.Layouts.Views.Query : Gtk.Box {
         }
 
         var dialog = new global::Query.Widgets.QueryParamsDialog (window, this, query, statement, params);
-        dialog.set_modal (true);
-        dialog.present ();
+        dialog.present (window);
     }
 
     public void run_query_statement (string query, Gda.Statement statement, Gda.Set? params) {

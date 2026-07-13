@@ -19,70 +19,54 @@
 * Authored by: Alessandro "Alecaddd" Castellani <castellani.ale@gmail.com>
 */
 
-public class Query.Layouts.Library : Gtk.Grid {
+public class Query.Layouts.Library : Gtk.Box {
     public weak Query.Window window { get; construct; }
 
-    public Gtk.Grid title;
+    public Gtk.Box title;
     public Gtk.ListBox item_box;
     public Gtk.ScrolledWindow scroll;
     public Gtk.Revealer motion_revealer;
-    private Gtk.Button delete_all;
 
     public Library (Query.Window main_window) {
         Object (
             orientation: Gtk.Orientation.VERTICAL,
-            window: main_window,
-            column_homogeneous: true
+            spacing: 0,
+            window: main_window
         );
     }
 
     construct {
-        var motion_grid = new Gtk.Grid ();
-        motion_grid.margin_top = motion_grid.margin_bottom = motion_grid.margin_start = motion_grid.margin_end = 6;
-        motion_grid.get_style_context ().add_class ("grid-motion");
-        motion_grid.height_request = 18;
+        var motion_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
+        motion_box.margin_top = motion_box.margin_bottom = motion_box.margin_start = motion_box.margin_end = 6;
+        motion_box.add_css_class ("grid-motion");
+        motion_box.height_request = 18;
 
         motion_revealer = new Gtk.Revealer ();
         motion_revealer.transition_type = Gtk.RevealerTransitionType.SLIDE_DOWN;
-        motion_revealer.set_child (motion_grid);
+        motion_revealer.set_child (motion_box);
 
-        var titlebar = new Query.Partials.TitleBar (_("SAVED CONNECTIONS"));
+        var heading_label = new Gtk.Label (_("SAVED CONNECTIONS"));
+        heading_label.add_css_class ("heading");
+        heading_label.add_css_class ("dim-label");
+        heading_label.halign = Gtk.Align.START;
+        heading_label.margin_top = 18;
+        heading_label.margin_bottom = 6;
+        heading_label.margin_start = heading_label.margin_end = 12;
 
-        title = new Gtk.Grid ();
-        title.attach (titlebar, 0, 0);
-        title.attach (motion_revealer, 0, 1);
-
-        var toolbar = new Gtk.Grid ();
-        toolbar.get_style_context ().add_class ("library-toolbar");
-
-        delete_all = new Query.Partials.HeaderBarButton ("user-trash-symbolic", _("Delete All"));
-        delete_all.halign = Gtk.Align.END;
-        delete_all.hexpand = true;
-        delete_all.clicked.connect (() => {
-            confirm_delete_all ();
-        });
-
-        var reload_btn = new Query.Partials.HeaderBarButton ("view-refresh-symbolic", _("Reload Library"));
-        reload_btn.clicked.connect (() => reload_library.begin ());
-
-        var export_btn = new Query.Partials.HeaderBarButton ("document-save-symbolic", _("Export Library"));
-        export_btn.clicked.connect (export_library);
-
-        toolbar.attach (reload_btn, 0, 0, 1, 1);
-        toolbar.attach (new Gtk.Separator (Gtk.Orientation.VERTICAL), 1, 0, 1, 1);
-        toolbar.attach (export_btn, 2, 0, 1, 1);
-        toolbar.attach (new Gtk.Separator (Gtk.Orientation.VERTICAL), 3, 0, 1, 1);
-        toolbar.attach (delete_all, 4, 0, 1, 1);
+        title = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
+        title.append (heading_label);
+        title.append (motion_revealer);
 
         scroll = new Gtk.ScrolledWindow ();
         scroll.hscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
         scroll.vscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
 
         item_box = new Gtk.ListBox ();
+        item_box.add_css_class ("navigation-sidebar");
         item_box.add_css_class ("library-box");
         item_box.add_css_class ("sidebar");
-        item_box.set_activate_on_single_click (false);
-        item_box.selection_mode = Gtk.SelectionMode.SINGLE;
+        item_box.set_activate_on_single_click (true);
+        item_box.selection_mode = Gtk.SelectionMode.NONE;
         item_box.valign = Gtk.Align.FILL;
         item_box.hexpand = true;
         item_box.vexpand = true;
@@ -91,12 +75,6 @@ public class Query.Layouts.Library : Gtk.Grid {
 
         foreach (var conn in settings.saved_connections) {
             add_item (settings.arraify_data (conn));
-        }
-
-        if (settings.saved_connections.length > 0) {
-            delete_all.sensitive = true;
-        } else {
-            delete_all.sensitive = false;
         }
 
         item_box.row_activated.connect ((box, row) => {
@@ -108,11 +86,10 @@ public class Query.Layouts.Library : Gtk.Grid {
             init_connection_begin (data, spinner, connect_button);
         });
 
-        attach (title, 0, 0, 1, 1);
+        append (title);
         scroll.hexpand = true;
         scroll.vexpand = true;
-        attach (scroll, 0, 1, 1, 2);
-        attach (toolbar, 0, 3, 1, 1);
+        append (scroll);
     }
 
     public void confirm_delete (Gtk.ListBoxRow item, Gee.HashMap<string, string> data) {
@@ -175,6 +152,10 @@ public class Query.Layouts.Library : Gtk.Grid {
         item.duplicate_connection.connect ((data) => {
             duplicate_connection.begin (data);
         });
+
+        item.connect_to.connect ((data, spinner, btn) => {
+            init_connection_begin (data, spinner, btn);
+        });
     }
 
     public async void reload_library () {
@@ -188,12 +169,6 @@ public class Query.Layouts.Library : Gtk.Grid {
 
         foreach (var conn in settings.saved_connections) {
             add_item (settings.arraify_data (conn));
-        }
-
-        if (settings.saved_connections.length > 0) {
-            delete_all.sensitive = true;
-        } else {
-            delete_all.sensitive = false;
         }
     }
 
@@ -337,52 +312,8 @@ public class Query.Layouts.Library : Gtk.Grid {
         spinner.stop ();
     }
 
-    private void export_library () {
-        var save_dialog = new Gtk.FileChooserNative (_("Pick a file"),
-                                                     window,
-                                                     Gtk.FileChooserAction.SAVE,
-                                                     _("_Save"),
-                                                     _("_Cancel"));
-
-        save_dialog.modal = true;
-        save_dialog.response.connect ((response_id) => {
-            switch (response_id) {
-                case Gtk.ResponseType.ACCEPT:
-                    save_to_file (save_dialog.get_file ());
-                    break;
-            }
-            save_dialog.destroy ();
-        });
-
-        save_dialog.show ();
-    }
-
-    private void save_to_file (File file) {
-        var text = "";
-        foreach (var conn in settings.saved_connections) {
-            text += conn + "---\n";
-        }
-
-        try {
-            file.replace_contents (text.data, null, false, GLib.FileCreateFlags.NONE, null, null);
-        }
-        catch (GLib.Error err) {
-            export_warning (err.message);
-        }
-    }
-
     private void connection_warning (string message, string title) {
         var dialog = new Adw.MessageDialog (window, _("Unable to Connect to %s").printf (title), message);
-        dialog.add_response ("close", _("Close"));
-        dialog.default_response = "close";
-        dialog.response.connect ((response) => {
-            dialog.destroy ();
-        });
-        dialog.present ();
-    }
-
-    private void export_warning (string message) {
-        var dialog = new Adw.MessageDialog (window, _("Unable to Export Library"), message);
         dialog.add_response ("close", _("Close"));
         dialog.default_response = "close";
         dialog.response.connect ((response) => {

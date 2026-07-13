@@ -41,6 +41,7 @@ public class Query.Partials.TreeBuilder : Object {
     public string? error_message { get; set; default = null; }
     public string background;
     public int tot_columns;
+    private HashTable<Gtk.ColumnViewColumn, string> column_raw_names;
 
     private string bg_light = "rgba(255,255,255,0.05)";
     private string bg_dark = "rgba(0,0,0,0.05)";
@@ -67,6 +68,8 @@ public class Query.Partials.TreeBuilder : Object {
     }
 
     construct {
+        column_raw_names = new HashTable<Gtk.ColumnViewColumn, string> (direct_hash, direct_equal);
+
         column_view = new Gtk.ColumnView (null);
         column_view.hexpand = true;
         column_view.vexpand = true;
@@ -115,7 +118,8 @@ public class Query.Partials.TreeBuilder : Object {
 
         Gtk.ColumnViewColumn? sort_col = null;
         for (int col = 0; col < tot_columns; col++) {
-            var title = data.get_column_title (col).replace ("_", "__");
+            var raw_title = data.get_column_title (col);
+            var title = sanitize_column_title (raw_title);
             int col_idx = col;
 
             var factory = new Gtk.SignalListItemFactory ();
@@ -124,6 +128,8 @@ public class Query.Partials.TreeBuilder : Object {
                 if (list_item == null) return;
 
                 var box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 0);
+                box.margin_start = box.margin_end = 10;
+                box.margin_top = box.margin_bottom = 3;
                 var label = new Gtk.Label ("");
                 label.halign = Gtk.Align.START;
                 label.valign = Gtk.Align.CENTER;
@@ -181,6 +187,7 @@ public class Query.Partials.TreeBuilder : Object {
             });
 
             var view_column = new Gtk.ColumnViewColumn (title, factory);
+            column_raw_names.set (view_column, raw_title);
             view_column.resizable = true;
             view_column.expand = true;
 
@@ -192,7 +199,7 @@ public class Query.Partials.TreeBuilder : Object {
 
             column_view.append_column (view_column);
 
-            if (sortby != null && sortby.replace ("_", "__") == title) {
+            if (sortby != null && (sortby == raw_title || sortby.replace ("_", "__") == title || sortby == title)) {
                 sort_col = view_column;
             }
         }
@@ -209,7 +216,12 @@ public class Query.Partials.TreeBuilder : Object {
                 if (col != null) {
                     var order = cv_sorter.get_primary_sort_order ();
                     string sort_direction = order == Gtk.SortType.ASCENDING ? "ASC" : "DESC";
-                    sortby_column (col.title.replace ("__", "_"), sort_direction);
+                    string? raw_col_name = column_raw_names.get (col);
+                    if (raw_col_name != null) {
+                        sortby_column (raw_col_name, sort_direction);
+                    } else {
+                        sortby_column (col.title.replace ("__", "_"), sort_direction);
+                    }
                 }
             });
         }
@@ -236,6 +248,42 @@ public class Query.Partials.TreeBuilder : Object {
             }
         }
         return cells;
+    }
+
+    private string sanitize_column_title (string raw_title) {
+        if (raw_title == "COLUMN_NAME") return _("Column Name");
+        if (raw_title == "ORDINAL_POSITION") return _("Position");
+        if (raw_title == "IS_NULLABLE") return _("Nullable");
+        if (raw_title == "DATA_TYPE" || raw_title == "COLUMN_TYPE") return _("Data Type");
+        if (raw_title == "COLUMN_DEFAULT") return _("Default");
+        if (raw_title == "CHARACTER_MAXIMUM_LENGTH") return _("Max Length");
+        if (raw_title == "NUMERIC_PRECISION") return _("Precision");
+        if (raw_title == "COLUMN_KEY") return _("Key");
+        if (raw_title == "EXTRA") return _("Extra");
+        if (raw_title == "COLUMN_COMMENT") return _("Comment");
+        if (raw_title == "CONSTRAINT_NAME") return _("Constraint");
+        if (raw_title == "REFERENCED_COLUMN_NAME") return _("Ref Column");
+        if (raw_title == "REFERENCED_TABLE_NAME" || raw_title == "REFERENCED_TABLE") return _("Ref Table");
+        if (raw_title == "CHARACTER_SET_NAME") return _("Character Set");
+        if (raw_title == "COLLATION_NAME") return _("Collation");
+
+        if (raw_title == raw_title.up () && raw_title.contains ("_")) {
+            string[] parts = raw_title.split ("_");
+            string result = "";
+            foreach (string part in parts) {
+                if (part.length == 0) continue;
+                string word = part.down ();
+                string cap = word.substring (0, 1).up () + word.substring (1);
+                if (result != "") {
+                    result += " " + cap;
+                } else {
+                    result = cap;
+                }
+            }
+            if (result != "") return result;
+        }
+
+        return raw_title.replace ("_", "__");
     }
 
     private void setup_interaction () {

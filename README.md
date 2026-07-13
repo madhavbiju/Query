@@ -4,7 +4,7 @@
 [![Build Status](https://github.com/ellie-commons/sequeler/actions/workflows/ci.yml/badge.svg)](https://github.com/ellie-commons/sequeler/actions/workflows/ci.yml)
 [![Translation status](https://hosted.weblate.org/widgets/sequeler/-/svg-badge.svg)](https://hosted.weblate.org/engage/sequeler/?utm_source=widget)
 
-Sequeler is a native Linux SQL client built in Vala and Gtk. It allows you to connect to your local and remote databases, write SQL in a handy text editor with language recognition, and visualize SELECT results in a Gtk.Grid Widget.
+Query is a native Linux SQL client built in Vala, GTK4, and Libadwaita. It allows you to connect to your local and remote databases, write SQL in a handy text editor with language recognition, and visualize SELECT results in clean adaptive views.
 
 ![Database view in the light mode](data/assets/screenshots/database-light.png#gh-light-mode-only) ![Database view in the dark mode](data/assets/screenshots/database-dark.png#gh-dark-mode-only)
 
@@ -57,7 +57,7 @@ sudo ninja -C build install
 
 You can run the application from terminal using
 ```
-io.github.ellie_commons.sequeler.Devel
+query
 ```
 
 ### Help with the translation

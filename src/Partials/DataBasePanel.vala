@@ -46,7 +46,7 @@ public class Query.Partials.DataBasePanel : Adw.Dialog {
         header_bar.show_title_buttons = false;
 
         title_label = new Gtk.Label ("");
-        title_label.add_css_class ("title");
+        title_label.add_css_class ("heading");
         header_bar.title_widget = title_label;
 
         button_cancel = new Gtk.Button.with_label (_("Cancel"));

@@ -13,7 +13,7 @@ config_header = configure_file(
 
 # Create a new executable, list the files we want to compile, list the dependencies we need, and install
 executable(
-    application_id,
+    'query',
     'Main.vala',
     'Application.vala',
     'Window.vala',

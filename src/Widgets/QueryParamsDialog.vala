@@ -19,11 +19,7 @@
  * Authored by: Francisco Altoe
  * Authored by: Alessandro "Alecaddd" Castellani <castellani.ale@gmail.com>
  */
-
-/**
- * Dialog subclass used to prompt the user to provide the required query parameters
- */
-public class Query.Widgets.QueryParamsDialog : Gtk.Dialog {
+public class Query.Widgets.QueryParamsDialog : Adw.Dialog {
     public weak Query.Window window { get; construct; }
 
     public Query.Layouts.Views.Query parent_view { get; construct; }
@@ -34,11 +30,6 @@ public class Query.Widgets.QueryParamsDialog : Gtk.Dialog {
 
     private Query.Partials.ResponseMessage response_msg;
 
-    enum Action {
-        RUN_QUERY,
-        CANCEL
-    }
-
     public QueryParamsDialog (
         Query.Window? parent,
         Query.Layouts.Views.Query view,
@@ -47,10 +38,9 @@ public class Query.Widgets.QueryParamsDialog : Gtk.Dialog {
         Gda.Set? @params
     ) {
         Object (
-            deletable: false,
-            resizable: true,
             title: _("Query parameters"),
-            transient_for: parent,
+            content_width: 500,
+            content_height: 400,
             window: parent,
             parent_view: view,
             query: query,
@@ -61,18 +51,37 @@ public class Query.Widgets.QueryParamsDialog : Gtk.Dialog {
 
     construct {
         build_content ();
-        response.connect (on_response);
     }
 
     private void build_content () {
-        set_default_size (500, -1);
-        var content = get_content_area ();
-        content.margin_start = content.margin_end = content.margin_top = content.margin_bottom = 6;
+        var main_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
 
-        var form_grid = new Gtk.Grid ();
-        form_grid.margin_top = form_grid.margin_bottom = form_grid.margin_start = form_grid.margin_end = 6;
-        form_grid.row_spacing = 12;
-        form_grid.column_spacing = 12;
+        var header_bar = new Gtk.HeaderBar ();
+        header_bar.show_title_buttons = false;
+
+        var title_label = new Gtk.Label (_("Query parameters"));
+        title_label.add_css_class ("heading");
+        header_bar.title_widget = title_label;
+
+        var cancel_button = new Gtk.Button.with_label (_("Cancel"));
+        cancel_button.clicked.connect (() => {
+            close ();
+        });
+        header_bar.pack_start (cancel_button);
+
+        var run_button = new Query.Partials.RunQueryButton ();
+        run_button.add_css_class ("suggested-action");
+        run_button.clicked.connect (() => {
+            run_query ();
+        });
+        header_bar.pack_end (run_button);
+
+        main_box.append (header_bar);
+
+        var pref_page = new Adw.PreferencesPage ();
+        var pref_group = new Adw.PreferencesGroup ();
+        pref_group.title = _("Required Parameters");
+        pref_page.add (pref_group);
 
         entries = new Gee.ArrayList<Gtk.Widget> ();
 
@@ -81,71 +90,42 @@ public class Query.Widgets.QueryParamsDialog : Gtk.Dialog {
             if (holder == null) {
                 break;
             }
-            var holder_id = holder.get_id ();
-
-            var label = new Gtk.Label (holder_id + ":");
-            form_grid.attach (label, 0, i, 1, 1);
-            var entry = entry_for_holder (holder);
-            form_grid.attach (entry, 1, i, 1, 1);
-            entries.add (entry);
+            var row = entry_for_holder (holder);
+            pref_group.add (row);
+            entries.add (row);
         }
 
-        var scrolled_window = new Gtk.ScrolledWindow ();
-        scrolled_window.set_child (form_grid);
-
-        int main_window_width, main_window_height;
-        main_window_width = parent_view.window.get_width ();
-        main_window_height = parent_view.window.get_height ();
-
-        // Prevent the scrolled window from growing bigger than the main window itself.
-        scrolled_window.set_max_content_height (main_window_height / 2);
-        scrolled_window.set_max_content_width (main_window_width);
-        scrolled_window.set_propagate_natural_width (true);
-        scrolled_window.set_propagate_natural_height (true);
+        main_box.append (pref_page);
 
         response_msg = new Query.Partials.ResponseMessage ();
+        main_box.append (response_msg);
 
-        content.append (scrolled_window);
-        content.append (response_msg);
-
-        var cancel_button = new Gtk.Button.with_label (_("Cancel"));
-        add_action_widget (cancel_button, Action.CANCEL);
-
-        var run_button = new Query.Partials.RunQueryButton ();
-        add_action_widget (run_button, Action.RUN_QUERY);
+        set_child (main_box);
     }
 
     private Gtk.Widget entry_for_holder (Gda.Holder holder) {
         Type holder_g_type = holder.get_g_type ();
-        switch (holder_g_type) {
-            case Type.BOOLEAN:
-                return new Gtk.Switch ();
-            case Type.INT:
-            case Type.UINT:
-                var widget = new Partials.ParamEntry (this, Gtk.InputPurpose.DIGITS);
-                return widget;
-            case Type.FLOAT:
-            case Type.DOUBLE:
-                var widget = new Partials.ParamEntry (this, Gtk.InputPurpose.NUMBER);
-                return widget;
-            default:
-                return new Partials.ParamEntry (this);
+        if (holder_g_type == Type.BOOLEAN) {
+            var switch_row = new Adw.SwitchRow ();
+            switch_row.title = holder.get_id ();
+            return switch_row;
+        } else {
+            var entry_row = new Adw.EntryRow ();
+            entry_row.title = holder.get_id ();
+            return entry_row;
         }
     }
 
-    /**
-     * Takes the parse result and update the widgets style and the holder value.
-     */
     private bool store_parsed_value (
         bool parse_result,
         Value parsed_value,
         Gda.Holder holder,
-        Gtk.Entry entry
+        Adw.EntryRow entry
     ) {
-        entry.get_style_context ().remove_class ("error");
+        entry.remove_css_class ("error");
 
         if (!parse_result) {
-            entry.get_style_context ().add_class ("error");
+            entry.add_css_class ("error");
             return false;
         }
 
@@ -153,7 +133,7 @@ public class Query.Widgets.QueryParamsDialog : Gtk.Dialog {
             holder.set_value (parsed_value);
         } catch (Error e) {
             write_response (e.message);
-            entry.get_style_context ().add_class ("error");
+            entry.add_css_class ("error");
             return false;
         }
 
@@ -163,32 +143,31 @@ public class Query.Widgets.QueryParamsDialog : Gtk.Dialog {
     private bool set_value_for_holder (Gda.Holder holder, Gtk.Widget widget) {
         Type holder_g_type = holder.get_g_type ();
         if (holder_g_type == Type.BOOLEAN) {
-            Gtk.Switch @switch = widget as Gtk.Switch;
-            if (@switch == null) {
+            var switch_row = widget as Adw.SwitchRow;
+            if (switch_row == null) {
                 return false;
             }
 
             try {
-                holder.set_value (@switch.get_active ());
+                holder.set_value (switch_row.active);
             } catch (Error ex) {
                 return false;
             }
 
             return true;
         } else {
-            Gtk.Entry entry = widget as Gtk.Entry;
-            string text = entry.get_text ();
+            var entry = widget as Adw.EntryRow;
+            if (entry == null) {
+                return false;
+            }
+            string text = entry.text;
 
             bool parse_result = true;
             Value parsed_value;
 
-            if (holder_g_type == Type.INT) {
+            if (holder_g_type == Type.INT || holder_g_type == Type.UINT) {
                 parsed_value = int.parse (text);
-            } else if (holder_g_type == Type.UINT) {
-                parsed_value = int.parse (text);
-            } else if (holder_g_type == Type.FLOAT) {
-                parsed_value = double.parse (text);
-            } else if (holder_g_type == Type.DOUBLE) {
+            } else if (holder_g_type == Type.FLOAT || holder_g_type == Type.DOUBLE) {
                 parsed_value = double.parse (text);
             } else {
                 parsed_value = text;
@@ -211,24 +190,13 @@ public class Query.Widgets.QueryParamsDialog : Gtk.Dialog {
         return validation_result;
     }
 
-    private void on_response (Gtk.Dialog source, int response_id) {
-        switch (response_id) {
-            case Action.RUN_QUERY:
-                run_query ();
-                break;
-            case Action.CANCEL:
-                destroy ();
-                break;
-        }
-    }
-
     public void run_query () {
         if (!get_param_values ()) {
             return;
         }
 
         parent_view.run_query_statement (query, statement, params);
-        destroy ();
+        close ();
     }
 
     private void write_response (string? response_text) {

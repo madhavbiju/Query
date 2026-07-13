@@ -34,7 +34,7 @@
     </ul>
   </description>
   <provides>
-    <binary>@appid@</binary>
+    <binary>query</binary>
   </provides>
   <releases>
     <release version="0.9.0" date="2025-12-25" urgency="medium">

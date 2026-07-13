@@ -19,7 +19,7 @@
 * Authored by: Alessandro "Alecaddd" Castellani <castellani.ale@gmail.com>
 */
 
-public class Query.Layouts.DataBaseSchema : Gtk.Grid {
+public class Query.Layouts.DataBaseSchema : Gtk.Box {
     public weak Query.Window window { get; construct; }
 
     private bool reloading { get; set; default = false; }
@@ -34,15 +34,15 @@ public class Query.Layouts.DataBaseSchema : Gtk.Grid {
     public Gtk.SearchEntry search;
     public string search_text;
 
-    private Gtk.Grid main_grid;
+    private Gtk.Box main_box;
     private Gtk.Revealer main_revealer;
     public Query.Partials.DataBasePanel? db_dialog = null;
 
     public DataBaseSchema (Query.Window main_window) {
         Object (
             orientation: Gtk.Orientation.VERTICAL,
-            window: main_window,
-            column_homogeneous: true
+            spacing: 0,
+            window: main_window
         );
     }
 
@@ -60,28 +60,33 @@ public class Query.Layouts.DataBaseSchema : Gtk.Grid {
 
         var tables_header = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
         tables_header.margin_top = 12;
-        tables_header.margin_bottom = 6;
+        tables_header.margin_bottom = 8;
         tables_header.margin_start = 12;
         tables_header.margin_end = 12;
 
         var tables_label = new Gtk.Label (_("Tables"));
         tables_label.halign = Gtk.Align.START;
         tables_label.hexpand = true;
-        tables_label.get_style_context ().add_class ("dim-label");
+        tables_label.add_css_class ("dim-label");
 
         var add_table_btn = new Gtk.Button.from_icon_name ("list-add-symbolic");
-        add_table_btn.get_style_context ().add_class ("flat");
+        add_table_btn.add_css_class ("flat");
         add_table_btn.tooltip_text = _("Add Table");
         add_table_btn.sensitive = false;
 
         var search_toggle_btn = new Gtk.Button.from_icon_name ("edit-find-symbolic");
-        search_toggle_btn.get_style_context ().add_class ("flat");
+        search_toggle_btn.add_css_class ("flat");
         search_toggle_btn.tooltip_text = _("Search Tables");
         search_toggle_btn.clicked.connect (toggle_search_tables);
 
+        var actions_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 4);
+        actions_box.halign = Gtk.Align.END;
+        actions_box.margin_start = 12;
+        actions_box.append (add_table_btn);
+        actions_box.append (search_toggle_btn);
+
         tables_header.append (tables_label);
-        tables_header.append (add_table_btn);
-        tables_header.append (search_toggle_btn);
+        tables_header.append (actions_box);
 
         scroll = new Gtk.ScrolledWindow ();
         scroll.hscrollbar_policy = Gtk.PolicyType.NEVER;
@@ -100,17 +105,17 @@ public class Query.Layouts.DataBaseSchema : Gtk.Grid {
         stack.add_named (scroll, "list");
         stack.add_named (spinner, "spinner");
 
-        main_grid = new Gtk.Grid ();
-        main_grid.attach (tables_header, 0, 0, 1, 1);
-        main_grid.attach (revealer, 0, 1, 1, 1);
-        main_grid.attach (stack, 0, 2, 1, 2);
+        main_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
+        main_box.append (tables_header);
+        main_box.append (revealer);
+        main_box.append (stack);
 
         main_revealer = new Gtk.Revealer ();
         main_revealer.reveal_child = true;
         main_revealer.transition_type = Gtk.RevealerTransitionType.CROSSFADE;
-        main_revealer.set_child (main_grid);
+        main_revealer.set_child (main_box);
 
-        attach (main_revealer, 0, 0, 1, 1);
+        append (main_revealer);
     }
 
     public void start_spinner () {
@@ -244,7 +249,7 @@ public class Query.Layouts.DataBaseSchema : Gtk.Grid {
         var content_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 6);
 
         source_list = new Gtk.ListBox ();
-        source_list.get_style_context ().add_class ("navigation-sidebar");
+        source_list.add_css_class ("navigation-sidebar");
         source_list.set_filter_func (source_list_visible_func);
 
         content_box.append (source_list);

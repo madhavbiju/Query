@@ -37,14 +37,15 @@ namespace Query.Partials {
             image.margin_start = 3;
             image.margin_end = 3;
 
-            get_style_context ().add_class ("flat");
+            add_css_class ("flat");
             set_tooltip_text (tooltip);
             set_child (image);
         }
     }
 
-    public class ToolBarButton : Gtk.Grid {
+    public class ToolBarButton : Gtk.Box {
         public ToolBarButton (string icon_name, string tooltip, string label) {
+            Object (orientation: Gtk.Orientation.HORIZONTAL, spacing: 6);
             name = tooltip;
             halign = Gtk.Align.CENTER;
 
@@ -62,8 +63,8 @@ namespace Query.Partials {
             icon.margin_start = 2;
             icon.margin_end = 2;
 
-            attach (icon, 0, 0, 1, 1);
-            attach (title, 1, 0, 1, 1);
+            append (icon);
+            append (title);
         }
     }
 }

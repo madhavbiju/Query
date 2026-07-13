@@ -108,7 +108,7 @@ public class Query.Application : Adw.Application {
         css_provider.load_from_resource ("/com/github/madhavbiju/query/stylesheet.css");
         var display = Gdk.Display.get_default ();
         Gtk.StyleContext.add_provider_for_display (
-            display, css_provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+            display, css_provider, Gtk.STYLE_PROVIDER_PRIORITY_USER
         );
 
         var icon_theme = Gtk.IconTheme.get_for_display (display);

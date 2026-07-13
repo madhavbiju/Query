@@ -20,12 +20,13 @@
 */
 
 namespace Query.Partials {
-    public class TitleBar : Gtk.Grid {
+    public class TitleBar : Gtk.Box {
         public TitleBar (string text) {
-            get_style_context ().add_class ("library-titlebar");
+            Object (orientation: Gtk.Orientation.HORIZONTAL);
+            add_css_class ("library-titlebar");
 
             var title = new Gtk.Label (text);
-            title.get_style_context ().add_class ("h4");
+            title.add_css_class ("h4");
             title.halign = Gtk.Align.CENTER;
             title.margin_top = 4;
             title.margin_bottom = 4;
@@ -33,7 +34,7 @@ namespace Query.Partials {
             title.margin_end = 4;
             title.hexpand = true;
 
-            this.attach (title, 0, 0, 1, 1);
+            this.append (title);
         }
     }
 
@@ -46,7 +47,7 @@ namespace Query.Partials {
         public ResponseMessage () {
             Object (orientation: Gtk.Orientation.HORIZONTAL);
             _label_widget = new Gtk.Label ("");
-            _label_widget.get_style_context ().add_class ("h4");
+            _label_widget.add_css_class ("h4");
             _label_widget.halign = Gtk.Align.CENTER;
             _label_widget.valign = Gtk.Align.CENTER;
             _label_widget.justify = Gtk.Justification.CENTER;
@@ -76,28 +77,28 @@ namespace Query.Partials {
             label = text;
 
             if (class != null) {
-                var style_context = this.get_style_context ();
-                style_context.add_class (class);
+                add_css_class (class);
             }
         }
     }
 
-    public class TableRow : Gtk.Grid {
+    public class TableRow : Gtk.Box {
         public TableRow (string text, int type) {
+            Object (orientation: Gtk.Orientation.HORIZONTAL);
             if (type % 2 == 0) {
-                get_style_context ().add_class ("row-odd");
+                add_css_class ("row-odd");
             } else {
-                get_style_context ().add_class ("row-even");
+                add_css_class ("row-even");
             }
 
             var title = new Gtk.Label (text);
-            title.get_style_context ().add_class ("h4");
+            title.add_css_class ("h4");
             title.halign = Gtk.Align.START;
             title.margin_start = 6;
             title.margin_end = 6;
             title.hexpand = true;
 
-            this.attach (title, 0, 0, 1, 1);
+            this.append (title);
         }
     }
 
@@ -117,8 +118,8 @@ namespace Query.Partials {
 
     class UrlButton : Gtk.Button {
         public UrlButton (string label, string uri, string icon_name) {
-            get_style_context ().add_class ("accent");
-            get_style_context ().add_class ("flat");
+            add_css_class ("accent");
+            add_css_class ("flat");
             tooltip_text = uri;
 
             var icon = new Gtk.Image.from_icon_name (icon_name);
@@ -145,8 +146,8 @@ namespace Query.Partials {
 
     public class RunQueryButton : Gtk.Button {
         public RunQueryButton () {
-            get_style_context ().add_class ("suggested-action");
-            get_style_context ().add_class ("notebook-temp-fix");
+            add_css_class ("suggested-action");
+            add_css_class ("notebook-temp-fix");
             
             var box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
             var image = new Gtk.Image.from_icon_name ("media-playback-start-symbolic");

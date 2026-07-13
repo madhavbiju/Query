@@ -70,7 +70,7 @@ public class Query.Partials.DataBaseTable : Gtk.ListBoxRow {
         label_widget.ellipsize = Pango.EllipsizeMode.END;
 
         badge_widget = new Gtk.Label ("");
-        badge_widget.get_style_context ().add_class ("table-count-badge");
+        badge_widget.add_css_class ("table-count-badge");
 
         box.append (icon_widget);
         box.append (label_widget);

@@ -2,7 +2,7 @@ id: com.github.madhavbiju.query
 runtime: org.gnome.Platform
 runtime-version: '47'
 sdk: org.gnome.Sdk
-command: com.github.madhavbiju.query
+command: query
 finish-args:
   - --share=ipc
   - --socket=fallback-x11

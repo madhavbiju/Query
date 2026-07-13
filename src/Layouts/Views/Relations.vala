@@ -23,7 +23,7 @@ public class Query.Layouts.Views.Relations : Gtk.Box {
     public weak global::Query.Window window { get; construct; }
 
     public Gtk.Stack stack;
-    public Gtk.Grid scroll_grid;
+    public Gtk.Box scroll_box;
     public Gtk.ScrolledWindow scroll;
     private Gtk.Overlay overlay;
     public Gtk.Label result_message;
@@ -59,9 +59,9 @@ public class Query.Layouts.Views.Relations : Gtk.Box {
     }
 
     construct {
-        scroll_grid = new Gtk.Grid ();
-        scroll_grid.hexpand = true;
-        scroll_grid.vexpand = true;
+        scroll_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
+        scroll_box.hexpand = true;
+        scroll_box.vexpand = true;
 
         scroll = new Gtk.ScrolledWindow ();
         scroll.hscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
@@ -73,7 +73,7 @@ public class Query.Layouts.Views.Relations : Gtk.Box {
         overlay.set_child (scroll);
 
         var floating_badge = new Gtk.Frame (null);
-        floating_badge.get_style_context ().add_class ("floating-status-badge");
+        floating_badge.add_css_class ("floating-status-badge");
         floating_badge.halign = Gtk.Align.END;
         floating_badge.valign = Gtk.Align.END;
         floating_badge.margin_bottom = 12;
@@ -83,7 +83,7 @@ public class Query.Layouts.Views.Relations : Gtk.Box {
         floating_badge.set_child (result_message);
 
         overlay.add_overlay (floating_badge);
-        scroll_grid.attach (overlay, 0, 0, 1, 1);
+        scroll_box.append (overlay);
 
         reload_widget = build_reload_btn ();
 
@@ -103,7 +103,7 @@ public class Query.Layouts.Views.Relations : Gtk.Box {
         stack.vexpand = true;
         stack.add_named (welcome, "welcome");
         stack.add_named (spinner, "spinner");
-        stack.add_named (scroll_grid, "list");
+        stack.add_named (scroll_box, "list");
 
         append (stack);
 

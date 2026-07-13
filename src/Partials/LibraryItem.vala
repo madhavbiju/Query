@@ -49,25 +49,29 @@ public class Query.Partials.LibraryItem : Gtk.ListBoxRow {
             data: data
         );
 
-        get_style_context ().add_class ("library-box");
+        var box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
+        box.margin_top = box.margin_bottom = 2;
+        box.margin_start = 0;
+        box.margin_end = 0;
 
-        var box = new Gtk.Grid ();
-        box.get_style_context ().add_class ("library-inner-box");
-        box.margin_top = box.margin_bottom = box.margin_start = box.margin_end = 3;
-
-        var color_box = new Gtk.Grid ();
-        color_box.get_style_context ().add_class ("library-colorbox");
+        var color_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 0);
+        string colorbox_cls = "library-colorbox-%u".printf (Random.next_int ());
+        color_box.add_css_class ("library-colorbox");
+        color_box.add_css_class (colorbox_cls);
         color_box.set_size_request (12, 12);
-        color_box.margin_top = color_box.margin_bottom = color_box.margin_start = color_box.margin_end = 9;
+        color_box.margin_start = 0;
+        color_box.margin_end = 8;
+        color_box.margin_top = color_box.margin_bottom = 9;
 
         color = Gdk.RGBA ();
         color.parse (data["color"]);
         try {
             var style = new Gtk.CssProvider ();
             style.load_from_string (
-                "* {background-color: %s;}".printf (color.to_string ())
+                ".%s { background-color: %s; }".printf (colorbox_cls, color.to_string ())
             );
-            color_box.get_style_context ().add_provider (
+            Gtk.StyleContext.add_provider_for_display (
+                Gdk.Display.get_default (),
                 style,
                 Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
             );
@@ -79,75 +83,77 @@ public class Query.Partials.LibraryItem : Gtk.ListBoxRow {
         }
 
         title = new Gtk.Label (data["title"]);
-        title.get_style_context ().add_class ("text-bold");
+        title.add_css_class ("text-bold");
         title.halign = Gtk.Align.START;
         title.ellipsize = Pango.EllipsizeMode.END;
         title.margin_end = 9;
         title.wrap = true;
         title.hexpand = true;
 
-        box.attach (color_box, 0, 0, 1, 1);
-        box.attach (title, 1, 0, 1, 1);
+        var header_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
+        header_box.append (color_box);
+        header_box.append (title);
 
         connect_button = new Gtk.Button ();
         connect_button.label = _("Connect");
-        connect_button.get_style_context ().add_class ("flat");
+        connect_button.add_css_class ("flat");
 
         var edit_button = new Gtk.Button ();
         edit_button.label = _("Edit Connection");
-        edit_button.get_style_context ().add_class ("flat");
+        edit_button.add_css_class ("flat");
 
         var duplicate_button = new Gtk.Button ();
         duplicate_button.label = _("Duplicate Connection");
-        duplicate_button.get_style_context ().add_class ("flat");
+        duplicate_button.add_css_class ("flat");
 
         var delete_button = new Gtk.Button ();
         delete_button.label = _("Delete Connection");
-        delete_button.get_style_context ().add_class ("flat");
+        delete_button.add_css_class ("flat");
 
         var open_menu = new Gtk.MenuButton ();
         open_menu.set_icon_name ("view-more-symbolic");
-        open_menu.get_style_context ().add_class ("library-btn");
+        open_menu.add_css_class ("flat");
         open_menu.tooltip_text = _("Options");
 
         var menu_separator = new Gtk.Separator (Gtk.Orientation.HORIZONTAL);
         menu_separator.margin_top = 6;
         menu_separator.margin_bottom = 6;
 
-        var menu_grid = new Gtk.Grid ();
-        menu_grid.hexpand = true;
-        menu_grid.vexpand = true;
-        menu_grid.margin_top = 3;
-        menu_grid.margin_bottom = 3;
-        menu_grid.orientation = Gtk.Orientation.VERTICAL;
+        var menu_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 3);
+        menu_box.hexpand = true;
+        menu_box.vexpand = true;
+        menu_box.margin_top = 3;
+        menu_box.margin_bottom = 3;
 
-        menu_grid.attach (connect_button, 0, 1, 1, 1);
-        menu_grid.attach (edit_button, 0, 2, 1, 1);
-        menu_grid.attach (duplicate_button, 0, 3, 1, 1);
-        menu_grid.attach (menu_separator, 0, 4, 1, 1);
-        menu_grid.attach (delete_button, 0, 5, 1, 1);
+        menu_box.append (connect_button);
+        menu_box.append (edit_button);
+        menu_box.append (duplicate_button);
+        menu_box.append (menu_separator);
+        menu_box.append (delete_button);
 
         var menu_popover = new Gtk.Popover ();
-        menu_popover.set_child (menu_grid);
+        menu_popover.set_child (menu_box);
 
         open_menu.popover = menu_popover;
         open_menu.valign = Gtk.Align.CENTER;
+        open_menu.halign = Gtk.Align.END;
 
         spinner = new Gtk.Spinner ();
 
-        box.attach (spinner, 2, 0, 1, 1);
-        box.attach (open_menu, 3, 0, 1, 1);
+        header_box.append (spinner);
+        header_box.append (open_menu);
 
-        var motion_grid = new Gtk.Grid ();
-        motion_grid.margin_top = motion_grid.margin_bottom = motion_grid.margin_start = motion_grid.margin_end = 6;
-        motion_grid.get_style_context ().add_class ("grid-motion");
-        motion_grid.height_request = 18;
+        var motion_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
+        motion_box.margin_top = motion_box.margin_bottom = motion_box.margin_start = motion_box.margin_end = 6;
+        motion_box.add_css_class ("grid-motion");
+        motion_box.height_request = 18;
 
         motion_revealer = new Gtk.Revealer ();
         motion_revealer.transition_type = Gtk.RevealerTransitionType.SLIDE_DOWN;
-        motion_revealer.set_child (motion_grid);
+        motion_revealer.set_child (motion_box);
 
-        box.attach (motion_revealer, 0, 1, 4, 1);
+        box.append (header_box);
+        box.append (motion_revealer);
 
         main_revealer = new Gtk.Revealer ();
         main_revealer.reveal_child = true;
@@ -157,18 +163,22 @@ public class Query.Partials.LibraryItem : Gtk.ListBoxRow {
         set_child (main_revealer);
 
         delete_button.clicked.connect (() => {
+            menu_popover.popdown ();
             confirm_delete (this, data);
         });
 
         edit_button.clicked.connect (() => {
+            menu_popover.popdown ();
             edit_dialog (data);
         });
 
         duplicate_button.clicked.connect (() => {
+            menu_popover.popdown ();
             duplicate_connection (data);
         });
 
         connect_button.clicked.connect (() => {
+            menu_popover.popdown ();
             spinner.start ();
             connect_button.sensitive = false;
             connect_to (data, spinner, connect_button);

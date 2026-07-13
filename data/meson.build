@@ -71,7 +71,7 @@ configure_file(
 # Install the Desktop file
 desktop_conf = configuration_data()
 desktop_conf.set('icon', application_id)
-desktop_conf.set('binary', application_id)
+desktop_conf.set('binary', 'query')
 
 desktop_file = i18n.merge_file(
 		input: configure_file(

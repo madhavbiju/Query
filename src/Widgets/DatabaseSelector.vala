@@ -24,7 +24,7 @@ public class Query.Widgets.DatabaseSelector : Gtk.Box {
     private Gtk.MenuButton menu_button;
     private Gtk.Label active_db_label;
     private Gtk.Popover popover;
-    private Gtk.ListBox list_box;
+    private Gtk.Box db_list_box;
     private Gtk.Button add_db_button;
 
     public string active_db { get; private set; default = ""; }
@@ -36,7 +36,7 @@ public class Query.Widgets.DatabaseSelector : Gtk.Box {
         Object (orientation: Gtk.Orientation.HORIZONTAL, spacing: 0);
 
         menu_button = new Gtk.MenuButton ();
-        menu_button.get_style_context ().add_class ("flat");
+        menu_button.add_css_class ("flat");
         append (menu_button);
 
         var box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
@@ -50,7 +50,7 @@ public class Query.Widgets.DatabaseSelector : Gtk.Box {
         menu_button.set_child (box);
 
         popover = new Gtk.Popover ();
-        var popover_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 6);
+        var popover_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 2);
         popover_box.margin_top = popover_box.margin_bottom = popover_box.margin_start = popover_box.margin_end = 6;
 
         var add_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
@@ -60,7 +60,7 @@ public class Query.Widgets.DatabaseSelector : Gtk.Box {
         add_box.append (add_label);
 
         add_db_button = new Gtk.Button ();
-        add_db_button.get_style_context ().add_class ("flat");
+        add_db_button.add_css_class ("flat");
         add_db_button.set_child (add_box);
         add_db_button.clicked.connect (() => {
             add_database ();
@@ -68,17 +68,9 @@ public class Query.Widgets.DatabaseSelector : Gtk.Box {
         });
 
         var sep = new Gtk.Separator (Gtk.Orientation.HORIZONTAL);
+        sep.margin_top = sep.margin_bottom = 2;
 
-        list_box = new Gtk.ListBox ();
-        list_box.get_style_context ().add_class ("navigation-sidebar");
-        list_box.row_activated.connect ((row) => {
-            var label = row.get_child () as Gtk.Label;
-            if (label != null) {
-                update_active_db (label.label);
-                database_selected (label.label);
-            }
-            popover.popdown ();
-        });
+        db_list_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 2);
 
         popover_box.append (add_db_button);
         popover_box.append (sep);
@@ -88,7 +80,7 @@ public class Query.Widgets.DatabaseSelector : Gtk.Box {
         scroll.vscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
         scroll.max_content_height = 250;
         scroll.propagate_natural_height = true;
-        scroll.set_child (list_box);
+        scroll.set_child (db_list_box);
         popover_box.append (scroll);
 
         popover.set_child (popover_box);
@@ -105,35 +97,30 @@ public class Query.Widgets.DatabaseSelector : Gtk.Box {
     }
 
     public void clear () {
-        Gtk.Widget? child = list_box.get_first_child ();
+        Gtk.Widget? child = db_list_box.get_first_child ();
         while (child != null) {
-            list_box.remove (child);
-            child = list_box.get_first_child ();
+            db_list_box.remove (child);
+            child = db_list_box.get_first_child ();
         }
     }
 
     public void append_db (string db_name) {
-        var label = new Gtk.Label (db_name);
-        label.halign = Gtk.Align.START;
-        label.margin_top = label.margin_bottom = label.margin_start = label.margin_end = 6;
-        var row = new Gtk.ListBoxRow ();
-        row.set_child (label);
-        list_box.append (row);
+        var button = new Gtk.Button.with_label (db_name);
+        button.add_css_class ("flat");
+        button.halign = Gtk.Align.FILL;
+        var label = button.get_child () as Gtk.Label;
+        if (label != null) {
+            label.xalign = 0;
+        }
+        button.clicked.connect (() => {
+            update_active_db (db_name);
+            database_selected (db_name);
+            popover.popdown ();
+        });
+        db_list_box.append (button);
     }
 
     public void select_db (string db_name) {
         update_active_db (db_name);
-        Gtk.Widget? child = list_box.get_first_child ();
-        while (child != null) {
-            var row = child as Gtk.ListBoxRow;
-            if (row != null) {
-                var label = row.get_child() as Gtk.Label;
-                if (label != null && label.label == db_name) {
-                    list_box.select_row (row);
-                    break;
-                }
-            }
-            child = child.get_next_sibling ();
-        }
     }
 }

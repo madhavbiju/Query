@@ -33,6 +33,7 @@ public class Query.Layouts.HeaderBar : GLib.Object {
     private Gtk.Popover menu_popover;
     private Gtk.Button edit_db_item;
     private Gtk.Button delete_db_item;
+    private Gtk.Separator menu_separator1;
 
     public Adw.ViewSwitcher switcher { get; private set; }
     private Gtk.Box pagination_container;
@@ -83,7 +84,7 @@ public class Query.Layouts.HeaderBar : GLib.Object {
 
         left_center_stack = new Gtk.Stack ();
         title_label = new Gtk.Label (APP_NAME);
-        title_label.get_style_context ().add_class ("title");
+        title_label.add_css_class ("title");
 
         database_selector = new Query.Widgets.DatabaseSelector ();
         database_selector.database_selected.connect ((db_name) => {
@@ -104,11 +105,10 @@ public class Query.Layouts.HeaderBar : GLib.Object {
         open_menu.set_icon_name ("open-menu-symbolic");
         open_menu.tooltip_text = _("Menu");
 
-        var menu_grid = new Gtk.Grid ();
-        menu_grid.hexpand = true;
-        menu_grid.vexpand = true;
-        menu_grid.margin_top = menu_grid.margin_bottom = 6;
-        menu_grid.orientation = Gtk.Orientation.VERTICAL;
+        var menu_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
+        menu_box.hexpand = true;
+        menu_box.vexpand = true;
+        menu_box.margin_top = menu_box.margin_bottom = 6;
 
         var new_window_item = new_menuitem (_("New Window"), "<Control>n");
         new_window_item.action_name = Query.Services.ActionManager.ACTION_PREFIX + Query.Services.ActionManager.ACTION_NEW_WINDOW;
@@ -125,21 +125,21 @@ public class Query.Layouts.HeaderBar : GLib.Object {
         var quit_item = new_menuitem (_("Quit"), "<Control>q");
         quit_item.action_name = Query.Services.ActionManager.ACTION_PREFIX + Query.Services.ActionManager.ACTION_QUIT;
 
-        var menu_separator1 = new Gtk.Separator (Gtk.Orientation.HORIZONTAL);
+        menu_separator1 = new Gtk.Separator (Gtk.Orientation.HORIZONTAL);
         menu_separator1.margin_top = menu_separator1.margin_bottom = 6;
         var menu_separator2 = new Gtk.Separator (Gtk.Orientation.HORIZONTAL);
         menu_separator2.margin_top = menu_separator2.margin_bottom = 6;
 
-        menu_grid.attach (new_window_item, 0, 1, 1, 1);
-        menu_grid.attach (new_connection_item, 0, 2, 1, 1);
-        menu_grid.attach (menu_separator1, 0, 3, 1, 1);
-        menu_grid.attach (edit_db_item, 0, 4, 1, 1);
-        menu_grid.attach (delete_db_item, 0, 5, 1, 1);
-        menu_grid.attach (menu_separator2, 0, 6, 1, 1);
-        menu_grid.attach (quit_item, 0, 7, 1, 1);
+        menu_box.append (new_window_item);
+        menu_box.append (new_connection_item);
+        menu_box.append (menu_separator1);
+        menu_box.append (edit_db_item);
+        menu_box.append (delete_db_item);
+        menu_box.append (menu_separator2);
+        menu_box.append (quit_item);
 
         menu_popover = new Gtk.Popover ();
-        menu_popover.set_child (menu_grid);
+        menu_popover.set_child (menu_box);
         open_menu.popover = menu_popover;
         open_menu.valign = Gtk.Align.CENTER;
 
@@ -149,8 +149,7 @@ public class Query.Layouts.HeaderBar : GLib.Object {
 
     private void build_right_ui () {
         switcher = new Adw.ViewSwitcher ();
-        switcher.margin_top = switcher.margin_bottom = 9;
-        switcher.margin_start = 9;
+        switcher.policy = Adw.ViewSwitcherPolicy.WIDE;
         right_headerbar.title_widget = null;
 
         pagination_container = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 0);
@@ -200,12 +199,14 @@ public class Query.Layouts.HeaderBar : GLib.Object {
             left_center_stack.visible_child_name = "selector";
             edit_db_item.visible = is_mysql_mariadb;
             delete_db_item.visible = is_mysql_mariadb;
+            menu_separator1.visible = is_mysql_mariadb;
             database_selector.set_add_db_visible (is_mysql_mariadb);
             right_headerbar.title_widget = switcher;
         } else {
             left_center_stack.visible_child_name = "title";
             edit_db_item.visible = false;
             delete_db_item.visible = false;
+            menu_separator1.visible = false;
             right_headerbar.title_widget = null;
             set_pagination (null);
             set_reload (null);
@@ -214,14 +215,18 @@ public class Query.Layouts.HeaderBar : GLib.Object {
 
     private Gtk.Button new_menuitem (string label, string accels) {
         var button = new Gtk.Button.with_label (label);
-        button.get_style_context ().add_class ("flat");
+        button.add_css_class ("flat");
         button.halign = Gtk.Align.FILL;
+        var lbl = button.get_child () as Gtk.Label;
+        if (lbl != null) {
+            lbl.xalign = 0;
+        }
         return button;
     }
 
     private Gtk.Button header_button (string image) {
         var button = new Gtk.Button.from_icon_name (image);
-        button.get_style_context ().add_class ("flat");
+        button.add_css_class ("flat");
         button.valign = Gtk.Align.CENTER;
         button.can_focus = false;
         return button;

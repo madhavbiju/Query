@@ -14,23 +14,6 @@
 	color: @window_fg_color;
 }
 
-.library-inner-box {
-    background: transparent;
-    transition: background 320ms ease;
-    color: @window_fg_color;
-}
-
-.library-inner-box .library-btn {
-    opacity: 0;
-}
-
-.library-inner-box:hover {
-    background-color: rgba(0, 0, 0, 0.05);
-}
-
-.library-inner-box:hover .library-btn {
-    opacity: 1;
-}
 
 .library-btn:active,
 .library-btn:focus {
@@ -55,6 +38,15 @@
 .library-colorbox {
     border-radius: 12px;
     box-shadow: inset 0px 0px 0px 1px rgba(0, 0, 0, 0.2);
+}
+
+
+.db-list {
+    background: transparent;
+}
+
+.db-list > row {
+    border-radius: 6px;
 }
 
 .toolbar-btn {
@@ -103,6 +95,12 @@ infobar.inline revealer > box {
 .color-dark radio {
     background: #252E32;
     border-color: #151B1C;
+    color: #fff;
+}
+
+.color-gtk-dark radio {
+    background: #242424;
+    border-color: #161616;
     color: #fff;
 }
 
@@ -175,4 +173,86 @@ button.notebook-temp-fix image {
     padding: 1px 7px;
     font-size: 0.8rem;
     font-weight: bold;
+}
+
+navigation-split-view {
+    --border-color: transparent;
+}
+
+navigation-split-view > separator,
+navigation-split-view separator {
+    background: transparent !important;
+    background-color: transparent !important;
+    min-width: 0 !important;
+    width: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    opacity: 0 !important;
+}
+
+.sidebar-pane {
+    border: none !important;
+    border-right: none !important;
+    box-shadow: none !important;
+}
+
+.sidebar-pane:dir(ltr) {
+    border: none !important;
+    border-right: none !important;
+    box-shadow: none !important;
+}
+
+.sidebar-pane:dir(rtl) {
+    border: none !important;
+    border-left: none !important;
+    box-shadow: none !important;
+}
+
+navigation-split-view .sidebar-pane {
+    border: none !important;
+    border-right: none !important;
+    box-shadow: none !important;
+}
+
+navigation-split-view .sidebar-pane:dir(ltr) {
+    border: none !important;
+    border-right: none !important;
+    box-shadow: none !important;
+}
+
+navigation-split-view .sidebar-pane:dir(rtl) {
+    border: none !important;
+    border-left: none !important;
+    box-shadow: none !important;
+}
+
+.content-pane {
+    border: none !important;
+    border-left: none !important;
+    box-shadow: none !important;
+}
+
+navigation-split-view .content-pane {
+    border: none !important;
+    border-left: none !important;
+    box-shadow: none !important;
+}
+
+.sidebar-pane toolbarview,
+.sidebar-pane headerbar,
+.sidebar-pane windowhandle {
+    border-right: none !important;
+    box-shadow: none !important;
+}
+
+navigation-split-view > * {
+    border: none !important;
+    box-shadow: none !important;
+}
+
+navigation-split-view border,
+navigation-split-view > border {
+    min-width: 0 !important;
+    width: 0 !important;
+    background: transparent !important;
 }

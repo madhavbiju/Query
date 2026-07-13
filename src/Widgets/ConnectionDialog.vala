@@ -23,67 +23,45 @@ public class Query.Widgets.ConnectionDialog : Adw.Dialog {
     public weak Query.Window window { get; construct; }
     private Query.Services.ConnectionManager? connection_manager { get; set; default = null; }
     private Gtk.Box main_box;
+    private Adw.HeaderBar header_bar;
+    private Adw.ToolbarView toolbar_view;
 
     public Query.Partials.ButtonClass test_button;
     public Query.Partials.ButtonClass connect_button;
     public Query.Partials.ButtonClass cancel_button;
     public Query.Partials.ButtonClass save_button;
 
-    private Gtk.Label header_title;
     private Gtk.ColorButton color_picker;
-    private Gtk.InfoBar infobar;
-    private Gtk.Label infobar_label;
+    private Adw.ActionRow ssh_warning_row;
+    private Gtk.Box status_box;
     private string infobar_label_missing_private_key = _("Missing SSH Key file!");
     private string infobar_label_missing_public_key = _("Missing SSH public key!");
 
-    private Query.Partials.LabelForm db_file_label;
-    private Query.Partials.LabelForm db_host_label;
-    private Query.Partials.LabelForm db_name_label;
-    private Query.Partials.LabelForm db_username_label;
-    private Query.Partials.LabelForm db_password_label;
-    private Query.Partials.LabelForm db_port_label;
-
     private Gtk.Entry connection_id;
-    private Query.Partials.Entry title_entry;
+    private Adw.EntryRow title_entry;
     private Gee.HashMap<int, string> db_types;
-    private Gtk.ComboBox db_type_entry;
-    private Query.Partials.Entry db_host_entry;
-    private Query.Partials.Entry db_name_entry;
-    private Query.Partials.Entry db_username_entry;
-    private Query.Partials.Entry db_password_entry;
-    private Query.Partials.Entry db_port_entry;
-    private Gtk.Entry db_file_entry;
-    private Gtk.Box db_file_container;
+    private Adw.ComboRow db_type_entry;
+    private Adw.EntryRow db_host_entry;
+    private Adw.EntryRow db_name_entry;
+    private Adw.EntryRow db_username_entry;
+    private Adw.PasswordEntryRow db_password_entry;
+    private Adw.EntryRow db_port_entry;
+    private Adw.EntryRow db_file_entry;
+    private Adw.ActionRow ssl_row;
 
     private string keyfile1;
     private string keyfile2;
-    private Query.Partials.LabelForm ssl_switch_label;
-    private Gtk.Grid ssl_switch_container;
     private Gtk.Switch ssl_switch;
-    private Query.Partials.LabelForm ssh_switch_label;
-    private Gtk.Grid ssh_switch_container;
     private Gtk.Switch ssh_switch;
-    private Query.Partials.LabelForm ssh_host_label;
-    private Query.Partials.Entry ssh_host_entry;
-    private Query.Partials.LabelForm ssh_username_label;
-    private Query.Partials.Entry ssh_username_entry;
-    private Query.Partials.LabelForm ssh_password_label;
-    private Query.Partials.Entry ssh_password_entry;
-    private Query.Partials.LabelForm ssh_port_label;
-    private Query.Partials.Entry ssh_port_entry;
-    private Query.Partials.LabelForm ssh_identity_file_label;
-    private Gtk.Entry ssh_identity_file_entry;
-    private Gtk.Box ssh_identity_file_container;
-    private Query.Partials.LabelForm ssh_pubkey_file_label;
-    private Gtk.Entry ssh_pubkey_file_entry;
-    private Gtk.Box ssh_pubkey_file_container;
+    private Adw.EntryRow ssh_host_entry;
+    private Adw.EntryRow ssh_username_entry;
+    private Adw.PasswordEntryRow ssh_password_entry;
+    private Adw.EntryRow ssh_port_entry;
+    private Adw.EntryRow ssh_identity_file_entry;
+    private Adw.EntryRow ssh_pubkey_file_entry;
 
     private Gtk.Spinner spinner;
     private Query.Partials.ResponseMessage response_msg;
-
-    enum Column {
-        DBTYPE
-    }
 
     enum Action {
         TEST,
@@ -94,10 +72,10 @@ public class Query.Widgets.ConnectionDialog : Adw.Dialog {
 
     public ConnectionDialog (Query.Window? parent) {
         Object (
-            title: _("Connection"),
+            title: _("New Connection"),
             window: parent,
             content_width: 540,
-            content_height: 585
+            content_height: -1
         );
     }
 
@@ -117,19 +95,38 @@ public class Query.Widgets.ConnectionDialog : Adw.Dialog {
         connection_id.text = id.to_string ();
     }
 
+    private int get_active_db_type () {
+        return (int) db_type_entry.selected;
+    }
+
     private void build_content () {
+        toolbar_view = new Adw.ToolbarView ();
+
+        header_bar = new Adw.HeaderBar ();
+        header_bar.show_start_title_buttons = false;
+        header_bar.show_end_title_buttons = false;
+        color_picker = new Gtk.ColorButton ();
+        var init_color = Gdk.RGBA ();
+        init_color.parse ("#dedede");
+        color_picker.rgba = init_color;
+        color_picker.add_css_class ("color-picker");
+        color_picker.can_focus = false;
+        color_picker.set_tooltip_text (_("Select connection color"));
+
+        toolbar_view.add_top_bar (header_bar);
+
         main_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
 
-        var scroll = new Gtk.ScrolledWindow ();
-        scroll.hscrollbar_policy = Gtk.PolicyType.NEVER;
-        scroll.vscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
-        scroll.vexpand = true;
-        scroll.hexpand = true;
-        main_box.append (scroll);
+        var stack = new Adw.ViewStack ();
+        stack.hexpand = true;
+        stack.vexpand = false;
 
-        var body = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
-        body.margin_start = body.margin_end = body.margin_top = body.margin_bottom = 12;
-        scroll.set_child (body);
+        var switcher = new Adw.ViewSwitcher ();
+        switcher.stack = stack;
+        switcher.policy = Adw.ViewSwitcherPolicy.WIDE;
+        header_bar.title_widget = switcher;
+
+        main_box.append (stack);
 
         db_types = new Gee.HashMap<int, string> ();
         db_types.set (0, "MySQL");
@@ -137,142 +134,85 @@ public class Query.Widgets.ConnectionDialog : Adw.Dialog {
         db_types.set (2, "PostgreSQL");
         db_types.set (3, "SQLite");
 
-        var header_grid = new Gtk.Grid ();
-        header_grid.margin_start = 30;
-        header_grid.margin_end = 30;
-        header_grid.margin_bottom = 10;
+        var form_page = new Adw.PreferencesPage ();
+        var form_group = new Adw.PreferencesGroup ();
+        form_group.title = _("General Connection");
+        form_page.add (form_group);
 
-        var image = new Gtk.Image.from_icon_name ("network-server-symbolic");
-        image.set_pixel_size (48);
-        image.margin_end = 10;
+        var ssh_page = new Adw.PreferencesPage ();
+        var ssh_group = new Adw.PreferencesGroup ();
+        ssh_group.title = _("SSH Tunnel Configuration");
+        ssh_page.add (ssh_group);
 
-        header_title = new Gtk.Label (_("New Connection"));
-        header_title.get_style_context ().add_class ("title-2");
-        header_title.halign = Gtk.Align.START;
-        header_title.ellipsize = Pango.EllipsizeMode.END;
-        header_title.margin_end = 10;
-        header_title.wrap = true;
-        header_title.hexpand = true;
-
-        color_picker = new Gtk.ColorButton ();
-        var init_color = Gdk.RGBA ();
-        init_color.parse ("#dedede");
-        color_picker.rgba = init_color;
-        color_picker.get_style_context ().add_class ("color-picker");
-        color_picker.can_focus = false;
-        color_picker.set_tooltip_text (_("Select connection color"));
-
-        header_grid.attach (image, 0, 0, 1, 2);
-        header_grid.attach (header_title, 1, 0, 1, 2);
-        header_grid.attach (color_picker, 2, 0, 1, 1);
-
-        body.append (header_grid);
-
-        var form_grid = new Gtk.Grid ();
-        form_grid.margin_start = form_grid.margin_end = form_grid.margin_top = form_grid.margin_bottom = 30;
-        form_grid.row_spacing = 12;
-        form_grid.column_spacing = 20;
-
-        var ssh_grid = new Gtk.Grid ();
-        ssh_grid.margin_start = ssh_grid.margin_end = ssh_grid.margin_top = ssh_grid.margin_bottom = 30;
-        ssh_grid.row_spacing = 12;
-        ssh_grid.column_spacing = 20;
-
-        var ssh_switch_grid = new Gtk.Grid ();
-        ssh_switch_grid.halign = Gtk.Align.CENTER;
-        ssh_switch_grid.column_spacing = 20;
-        ssh_switch_grid.margin_bottom = 12;
-
-        var title_label = new Query.Partials.LabelForm (_("Connection Name:"));
-        title_entry = new Query.Partials.Entry (_("Connection's name"), _("New Connection"));
+        title_entry = new Adw.EntryRow ();
+        title_entry.title = _("Connection Name");
+        title_entry.text = _("New Connection");
         title_entry.changed.connect (() => {
-            header_title.label = title_entry.text;
+            this.title = title_entry.text != "" ? title_entry.text : _("New Connection");
         });
-        form_grid.attach (title_label, 0, 0, 1, 1);
-        form_grid.attach (title_entry, 1, 0, 1, 1);
+        form_group.add (title_entry);
 
-        var db_type_label = new Query.Partials.LabelForm (_("Database Type:"));
-        var list_store = new Gtk.ListStore (1, typeof (string));
-
+        db_type_entry = new Adw.ComboRow ();
+        db_type_entry.title = _("Database Type");
+        var db_model = new Gtk.StringList (null);
         for (int i = 0; i < db_types.size; i++) {
-            Gtk.TreeIter iter;
-            list_store.append (out iter);
-            list_store.set (iter, Column.DBTYPE, db_types[i]);
+            db_model.append (db_types[i]);
         }
-
-        db_type_entry = new Gtk.ComboBox.with_model (list_store);
-        var cell = new Gtk.CellRendererText ();
-        db_type_entry.pack_start (cell, false);
-
-        db_type_entry.set_attributes (cell, "text", Column.DBTYPE);
-        db_type_entry.set_active (0);
-        db_type_entry.changed.connect (() => {
+        db_type_entry.model = db_model;
+        db_type_entry.selected = 0;
+        db_type_entry.notify["selected"].connect (() => {
             db_type_changed ();
         });
+        form_group.add (db_type_entry);
 
-        form_grid.attach (db_type_label, 0, 1, 1, 1);
-        form_grid.attach (db_type_entry, 1, 1, 1, 1);
+        db_host_entry = new Adw.EntryRow ();
+        db_host_entry.title = _("Host");
+        db_host_entry.text = "127.0.0.1";
+        form_group.add (db_host_entry);
 
-        db_host_label = new Query.Partials.LabelForm (_("Host:"));
-        db_host_entry = new Query.Partials.Entry ("127.0.0.1", null);
-
-        form_grid.attach (db_host_label, 0, 2, 1, 1);
-        form_grid.attach (db_host_entry, 1, 2, 1, 1);
-
-        db_name_label = new Query.Partials.LabelForm (_("Database Name:"));
-        db_name_entry = new Query.Partials.Entry ("", null);
+        db_name_entry = new Adw.EntryRow ();
+        db_name_entry.title = _("Database Name");
+        db_name_entry.text = "";
         db_name_entry.changed.connect (change_sensitivity);
+        form_group.add (db_name_entry);
 
-        form_grid.attach (db_name_label, 0, 3, 1, 1);
-        form_grid.attach (db_name_entry, 1, 3, 1, 1);
+        db_username_entry = new Adw.EntryRow ();
+        db_username_entry.title = _("Username");
+        db_username_entry.text = "";
+        db_username_entry.changed.connect (change_sensitivity);
+        form_group.add (db_username_entry);
 
-        db_username_label = new Query.Partials.LabelForm (_("Username:"));
-        db_username_entry = new Query.Partials.Entry ("", null);
+        db_password_entry = new Adw.PasswordEntryRow ();
+        db_password_entry.title = _("Password");
+        db_password_entry.text = "";
+        form_group.add (db_password_entry);
 
-        form_grid.attach (db_username_label, 0, 4, 1, 1);
-        form_grid.attach (db_username_entry, 1, 4, 1, 1);
+        db_port_entry = new Adw.EntryRow ();
+        db_port_entry.title = _("Port");
+        db_port_entry.text = "3306";
+        form_group.add (db_port_entry);
 
-        db_password_label = new Query.Partials.LabelForm (_("Password:"));
-        db_password_entry = new Query.Partials.Entry ("", null);
-        db_password_entry.visibility = false;
-        db_password_entry.set_icon_from_icon_name (Gtk.EntryIconPosition.SECONDARY, "view-reveal-symbolic");
-        db_password_entry.set_icon_tooltip_text (Gtk.EntryIconPosition.SECONDARY, _("Show password"));
-        db_password_entry.icon_press.connect ((pos) => {
-            if (pos == Gtk.EntryIconPosition.SECONDARY) {
-                db_password_entry.visibility = !db_password_entry.visibility;
-            }
-            if (db_password_entry.visibility) {
-                db_password_entry.set_icon_from_icon_name (Gtk.EntryIconPosition.SECONDARY, "view-conceal-symbolic");
-                db_password_entry.set_icon_tooltip_text (Gtk.EntryIconPosition.SECONDARY, _("Hide password"));
-            } else {
-                db_password_entry.set_icon_from_icon_name (Gtk.EntryIconPosition.SECONDARY, "view-reveal-symbolic");
-                db_password_entry.set_icon_tooltip_text (Gtk.EntryIconPosition.SECONDARY, _("Show password"));
-            }
-        });
-
-        form_grid.attach (db_password_label, 0, 5, 1, 1);
-        form_grid.attach (db_password_entry, 1, 5, 1, 1);
-
-        db_port_label = new Query.Partials.LabelForm (_("Port:"));
-        db_port_entry = new Query.Partials.Entry ("3306", null);
-
-        form_grid.attach (db_port_label, 0, 6, 1, 1);
-        form_grid.attach (db_port_entry, 1, 6, 1, 1);
-
-        ssl_switch_label = new Query.Partials.LabelForm (_("Use SSL:"));
         ssl_switch = new Gtk.Switch ();
-        ssl_switch_container = new Gtk.Grid ();
-        ssl_switch_container.attach (ssl_switch, 0, 0, 1, 1);
         ssl_switch.set_state (false);
+        ssl_switch.valign = Gtk.Align.CENTER;
+        ssl_row = new Adw.ActionRow ();
+        ssl_row.title = _("Use SSL");
+        ssl_row.add_suffix (ssl_switch);
+        form_group.add (ssl_row);
 
-        form_grid.attach (ssl_switch_label, 0, 7, 1, 1);
-        form_grid.attach (ssl_switch_container, 1, 7, 1, 1);
+        color_picker.valign = Gtk.Align.CENTER;
+        var color_row = new Adw.ActionRow ();
+        color_row.title = _("Connection Color");
+        color_row.add_suffix (color_picker);
+        form_group.add (color_row);
 
-        db_file_label = new Query.Partials.LabelForm (_("File Path:"));
-        db_file_entry = new Gtk.Entry ();
-        db_file_entry.hexpand = true;
-        
+        db_file_entry = new Adw.EntryRow ();
+        db_file_entry.title = _("Database File");
+        db_file_entry.text = "";
+
         var db_file_btn = new Gtk.Button.from_icon_name ("folder-open-symbolic");
+        db_file_btn.valign = Gtk.Align.CENTER;
+        db_file_btn.add_css_class ("flat");
         db_file_btn.clicked.connect (() => {
             var chooser = new Gtk.FileChooserNative (
                 _("Select Your SQLite File"),
@@ -300,70 +240,48 @@ public class Query.Widgets.ConnectionDialog : Adw.Dialog {
         });
 
         db_file_entry.changed.connect (change_sensitivity);
-
-        db_file_container = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
-        db_file_container.append (db_file_entry);
-        db_file_container.append (db_file_btn);
-
-        form_grid.attach (db_file_label, 0, 7, 1, 1);
-        form_grid.attach (db_file_container, 1, 7, 1, 1);
-        db_file_label.visible = false;
-        db_file_container.visible = false;
+        db_file_entry.add_suffix (db_file_btn);
+        form_group.add (db_file_entry);
+        db_file_entry.visible = false;
 
         ssh_switch = new Gtk.Switch ();
-        ssh_switch_container = new Gtk.Grid ();
-        ssh_switch_container.attach (ssh_switch, 0, 0, 1, 1);
-        ssh_switch_label = new Query.Partials.LabelForm (_("Connect via SSH Tunnel:"));
-
+        ssh_switch.valign = Gtk.Align.CENTER;
         ssh_switch.notify["active"].connect (() => {
             toggle_ssh_fields (ssh_switch.get_active ());
         });
+        var ssh_switch_row = new Adw.ActionRow ();
+        ssh_switch_row.title = _("Connect via SSH Tunnel");
+        ssh_switch_row.add_suffix (ssh_switch);
+        ssh_group.add (ssh_switch_row);
 
-        ssh_switch_grid.attach (ssh_switch_label, 0, 0, 1, 1);
-        ssh_switch_grid.attach (ssh_switch_container, 1, 0, 1, 1);
-        ssh_grid.attach (ssh_switch_grid, 0, 0, 2, 1);
+        ssh_host_entry = new Adw.EntryRow ();
+        ssh_host_entry.title = _("SSH Host");
+        ssh_host_entry.text = "";
+        ssh_group.add (ssh_host_entry);
 
-        ssh_host_label = new Query.Partials.LabelForm (_("SSH Host:"));
-        ssh_host_entry = new Query.Partials.Entry ("", null);
-        ssh_grid.attach (ssh_host_label, 0, 2, 1, 1);
-        ssh_grid.attach (ssh_host_entry, 1, 2, 1, 1);
+        ssh_username_entry = new Adw.EntryRow ();
+        ssh_username_entry.title = _("SSH Username");
+        ssh_username_entry.text = "";
+        ssh_group.add (ssh_username_entry);
 
-        ssh_username_label = new Query.Partials.LabelForm (_("SSH Username:"));
-        ssh_username_entry = new Query.Partials.Entry ("", null);
-        ssh_grid.attach (ssh_username_label, 0, 3, 1, 1);
-        ssh_grid.attach (ssh_username_entry, 1, 3, 1, 1);
+        ssh_password_entry = new Adw.PasswordEntryRow ();
+        ssh_password_entry.title = _("SSH Password");
+        ssh_password_entry.text = "";
+        ssh_group.add (ssh_password_entry);
 
-        ssh_password_label = new Query.Partials.LabelForm (_("SSH Password:"));
-        ssh_password_entry = new Query.Partials.Entry ("", null);
-        ssh_password_entry.visibility = false;
-        ssh_password_entry.set_icon_from_icon_name (Gtk.EntryIconPosition.SECONDARY, "view-reveal-symbolic");
-        ssh_password_entry.set_icon_tooltip_text (Gtk.EntryIconPosition.SECONDARY, _("Show password"));
-        ssh_password_entry.icon_press.connect ((pos) => {
-            if (pos == Gtk.EntryIconPosition.SECONDARY) {
-                ssh_password_entry.visibility = !ssh_password_entry.visibility;
-            }
-            if (ssh_password_entry.visibility) {
-                ssh_password_entry.set_icon_from_icon_name (Gtk.EntryIconPosition.SECONDARY, "view-conceal-symbolic");
-                ssh_password_entry.set_icon_tooltip_text (Gtk.EntryIconPosition.SECONDARY, _("Hide password"));
-            } else {
-                ssh_password_entry.set_icon_from_icon_name (Gtk.EntryIconPosition.SECONDARY, "view-reveal-symbolic");
-                ssh_password_entry.set_icon_tooltip_text (Gtk.EntryIconPosition.SECONDARY, _("Show password"));
-            }
-        });
-        ssh_grid.attach (ssh_password_label, 0, 4, 1, 1);
-        ssh_grid.attach (ssh_password_entry, 1, 4, 1, 1);
+        ssh_port_entry = new Adw.EntryRow ();
+        ssh_port_entry.title = _("SSH Port");
+        ssh_port_entry.text = "";
+        ssh_group.add (ssh_port_entry);
 
-        ssh_port_label = new Query.Partials.LabelForm (_("SSH Port:"));
-        ssh_port_entry = new Query.Partials.Entry (_("Optional"), null);
-        ssh_grid.attach (ssh_port_label, 0, 5, 1, 1);
-        ssh_grid.attach (ssh_port_entry, 1, 5, 1, 1);
-
-        ssh_identity_file_label = new Query.Partials.LabelForm (_("SSH Identity"));
-        ssh_identity_file_entry = new Gtk.Entry ();
+        ssh_identity_file_entry = new Adw.EntryRow ();
+        ssh_identity_file_entry.title = _("SSH Identity");
         ssh_identity_file_entry.text = this.get_default_ssh_identity_filename ();
         ssh_identity_file_entry.changed.connect (this.verify_ssh_file_entry);
-        
+
         var ssh_identity_btn = new Gtk.Button.from_icon_name ("folder-open-symbolic");
+        ssh_identity_btn.valign = Gtk.Align.CENTER;
+        ssh_identity_btn.add_css_class ("flat");
         ssh_identity_btn.clicked.connect (() => {
             var chooser = new Gtk.FileChooserNative (
                 _("Select Your Identity File"),
@@ -382,20 +300,17 @@ public class Query.Widgets.ConnectionDialog : Adw.Dialog {
             });
             chooser.show ();
         });
+        ssh_identity_file_entry.add_suffix (ssh_identity_btn);
+        ssh_group.add (ssh_identity_file_entry);
 
-        ssh_identity_file_container = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
-        ssh_identity_file_container.append (ssh_identity_file_entry);
-        ssh_identity_file_container.append (ssh_identity_btn);
-
-        ssh_grid.attach (ssh_identity_file_label, 0, 6, 1, 1);
-        ssh_grid.attach (ssh_identity_file_container, 1, 6, 1, 1);
-
-        ssh_pubkey_file_label = new Query.Partials.LabelForm (_("SSH Public Key"));
-        ssh_pubkey_file_entry = new Gtk.Entry ();
+        ssh_pubkey_file_entry = new Adw.EntryRow ();
+        ssh_pubkey_file_entry.title = _("SSH Public Key");
         ssh_pubkey_file_entry.text = this.get_default_ssh_pubkey_filename ();
         ssh_pubkey_file_entry.changed.connect (this.verify_ssh_file_entry);
 
         var ssh_pubkey_btn = new Gtk.Button.from_icon_name ("folder-open-symbolic");
+        ssh_pubkey_btn.valign = Gtk.Align.CENTER;
+        ssh_pubkey_btn.add_css_class ("flat");
         ssh_pubkey_btn.clicked.connect (() => {
             var chooser = new Gtk.FileChooserNative (
                 _("Select Your Public Key File"),
@@ -414,64 +329,47 @@ public class Query.Widgets.ConnectionDialog : Adw.Dialog {
             });
             chooser.show ();
         });
+        ssh_pubkey_file_entry.add_suffix (ssh_pubkey_btn);
+        ssh_group.add (ssh_pubkey_file_entry);
 
-        ssh_pubkey_file_container = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
-        ssh_pubkey_file_container.append (ssh_pubkey_file_entry);
-        ssh_pubkey_file_container.append (ssh_pubkey_btn);
+        ssh_warning_row = new Adw.ActionRow ();
+        ssh_warning_row.title = infobar_label_missing_private_key;
+        ssh_warning_row.add_css_class ("warning");
 
-        ssh_grid.attach (ssh_pubkey_file_label, 0, 7, 1, 1);
-        ssh_grid.attach (ssh_pubkey_file_container, 1, 7, 1, 1);
-
-        infobar_label = new Gtk.Label (infobar_label_missing_private_key);
-
-        infobar = new Gtk.InfoBar ();
-        infobar.message_type = Gtk.MessageType.WARNING;
-        infobar.get_style_context ().add_class ("inline");
-        infobar.add_child (infobar_label);
-        infobar.show_close_button = false;
-        infobar.add_button (_("Generate SSH Key"), 0);
-        infobar.revealed = false;
-
-        infobar.response.connect ((response) => {
-            if (response == 0) {
-                try {
-                    ssh_switch.active = false;
-                    AppInfo.launch_default_for_uri (
-                        "https://help.github.com/articles/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent/",
-                        null
-                    );
-                } catch (Error e) {
-                    warning ("%s\n", e.message);
-                }
+        var generate_ssh_btn = new Gtk.Button.with_label (_("Generate SSH Key"));
+        generate_ssh_btn.valign = Gtk.Align.CENTER;
+        generate_ssh_btn.add_css_class ("flat");
+        generate_ssh_btn.clicked.connect (() => {
+            try {
+                ssh_switch.active = false;
+                AppInfo.launch_default_for_uri (
+                    "https://help.github.com/articles/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent/",
+                    null
+                );
+            } catch (Error e) {
+                warning ("%s\n", e.message);
             }
         });
-        ssh_grid.attach (infobar, 0, 8, 2, 1);
+        ssh_warning_row.add_suffix (generate_ssh_btn);
+        ssh_warning_row.visible = false;
+        ssh_group.add (ssh_warning_row);
 
-        var stack_grid = new Gtk.Grid ();
-        stack_grid.hexpand = true;
-        stack_grid.vexpand = true;
-        stack_grid.margin_top = 20;
+        var page_conn = stack.add_titled (form_page, "connection", _("Connection"));
+        page_conn.icon_name = "network-server-symbolic";
+        var page_ssh = stack.add_titled (ssh_page, "ssh", _("SSH Tunnel"));
+        page_ssh.icon_name = "channel-secure-symbolic";
 
-        var stackswitcher = new Gtk.StackSwitcher ();
-        stackswitcher.halign = Gtk.Align.CENTER;
-        stack_grid.attach (stackswitcher, 0, 0, 1, 1);
-
-        var stack = new Gtk.Stack ();
-        stack.hexpand = true;
-        stack.vexpand = true;
-        stackswitcher.stack = stack;
-
-        stack.add_titled (form_grid, "connection", _("Connection"));
-        stack.add_titled (ssh_grid, "ssh", _("SSH Tunnel"));
-        stack_grid.attach (stack, 0, 1, 1, 1);
-
-        body.append (stack_grid);
-
+        status_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
+        status_box.margin_start = status_box.margin_end = 12;
+        status_box.visible = false;
         spinner = new Gtk.Spinner ();
         response_msg = new Query.Partials.ResponseMessage ();
+        response_msg.margin_bottom = 0;
 
-        body.append (spinner);
-        body.append (response_msg);
+        status_box.append (spinner);
+        status_box.append (response_msg);
+        main_box.append (status_box);
+        toolbar_view.content = main_box;
     }
 
     private string get_default_ssh_identity_filename () {
@@ -491,14 +389,14 @@ public class Query.Widgets.ConnectionDialog : Adw.Dialog {
         var public_key_exists = File.new_for_path (keyfile1).query_exists ();
         var private_key_exists = File.new_for_path (keyfile2).query_exists ();
 
-        infobar.revealed = ! private_key_exists || ! public_key_exists;
+        ssh_warning_row.visible = ! private_key_exists || ! public_key_exists;
 
         // missing_public_key message is more specific
         if (! public_key_exists && private_key_exists) {
-            infobar_label.set_text (infobar_label_missing_public_key);
+            ssh_warning_row.title = infobar_label_missing_public_key;
         }
         else if (! private_key_exists) {
-            infobar_label.set_text (infobar_label_missing_private_key);
+            ssh_warning_row.title = infobar_label_missing_private_key;
         }
     }
 
@@ -507,26 +405,15 @@ public class Query.Widgets.ConnectionDialog : Adw.Dialog {
             this.verify_ssh_file_entry ();
         }
         else {
-            infobar.revealed = false;
+            ssh_warning_row.visible = false;
         }
 
-        ssh_host_label.visible = toggle;
         ssh_host_entry.visible = toggle;
-
-        ssh_username_label.visible = toggle;
         ssh_username_entry.visible = toggle;
-
-        ssh_password_label.visible = toggle;
         ssh_password_entry.visible = toggle;
-
-        ssh_port_label.visible = toggle;
         ssh_port_entry.visible = toggle;
-
-        ssh_identity_file_label.visible = toggle;
-        ssh_identity_file_container.visible = toggle;
-
-        ssh_pubkey_file_label.visible = toggle;
-        ssh_pubkey_file_container.visible = toggle;
+        ssh_identity_file_entry.visible = toggle;
+        ssh_pubkey_file_entry.visible = toggle;
     }
 
     private void build_actions () {
@@ -537,6 +424,7 @@ public class Query.Widgets.ConnectionDialog : Adw.Dialog {
             }
             close_dialog ();
         });
+        header_bar.pack_start (cancel_button);
 
         save_button = new Query.Partials.ButtonClass (_("Save Connection"), null);
         save_button.clicked.connect (() => {
@@ -545,7 +433,7 @@ public class Query.Widgets.ConnectionDialog : Adw.Dialog {
 
         test_button = new Query.Partials.ButtonClass (_("Test Connection"), null);
         test_button.clicked.connect (() => {
-            if (db_types[db_type_entry.get_active ()] != "SQLite" && db_username_entry.text == "") {
+            if (db_types[get_active_db_type ()] != "SQLite" && db_username_entry.text == "") {
                 write_response (_("A username is required in order to connect!"));
                 return;
             }
@@ -559,7 +447,7 @@ public class Query.Widgets.ConnectionDialog : Adw.Dialog {
 
         connect_button = new Query.Partials.ButtonClass (_("Connect"), "suggested-action");
         connect_button.clicked.connect (() => {
-            if (db_types[db_type_entry.get_active ()] != "SQLite" && db_username_entry.text == "") {
+            if (db_types[get_active_db_type ()] != "SQLite" && db_username_entry.text == "") {
                 write_response (_("A username is required in order to connect!"));
                 return;
             }
@@ -571,20 +459,20 @@ public class Query.Widgets.ConnectionDialog : Adw.Dialog {
                 init_connection.begin ();
             }
         });
+        header_bar.pack_end (connect_button);
 
         var footer_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
-        footer_box.margin_start = footer_box.margin_end = footer_box.margin_bottom = 24;
-        footer_box.margin_top = 12;
         footer_box.halign = Gtk.Align.CENTER;
+        footer_box.margin_start = footer_box.margin_end = 16;
+        footer_box.margin_top = 12;
+        footer_box.margin_bottom = 24;
 
-        footer_box.append (cancel_button);
         footer_box.append (test_button);
         footer_box.append (save_button);
-        footer_box.append (connect_button);
 
         main_box.append (footer_box);
 
-        set_child (main_box);
+        set_child (toolbar_view);
     }
 
     private async void populate_data () {
@@ -603,6 +491,7 @@ public class Query.Widgets.ConnectionDialog : Adw.Dialog {
 
         connection_id.text = update_data["id"];
         title_entry.text = update_data["title"];
+        this.title = title_entry.text != "" ? title_entry.text : _("New Connection");
 
         var color = Gdk.RGBA ();
         color.parse (update_data["color"]);
@@ -610,7 +499,7 @@ public class Query.Widgets.ConnectionDialog : Adw.Dialog {
 
         foreach (var entry in db_types.entries) {
             if (entry.value == update_data["type"]) {
-                db_type_entry.set_active (entry.key);
+                db_type_entry.selected = entry.key;
             }
         }
 
@@ -661,43 +550,33 @@ public class Query.Widgets.ConnectionDialog : Adw.Dialog {
     }
 
     private void db_type_changed () {
-        var toggle = db_type_entry.get_active () == 3 ? true : false;
+        var toggle = get_active_db_type () == 3 ? true : false;
         toggle_database_info (toggle);
         change_sensitivity ();
 
-        if (db_type_entry.get_active () == 2) {
-            db_port_entry.placeholder_text = "5432";
+        if (get_active_db_type () == 2) {
+            db_port_entry.text = "5432";
         } else {
-            db_port_entry.placeholder_text = "3306";
+            db_port_entry.text = "3306";
         }
     }
 
     private void toggle_database_info (bool toggle) {
-        db_file_label.visible = toggle;
-        db_file_container.visible = toggle;
+        db_file_entry.visible = toggle;
 
-        db_host_label.visible = !toggle;
         db_host_entry.visible = !toggle;
-        db_name_label.visible = !toggle;
         db_name_entry.visible = !toggle;
-        db_username_label.visible = !toggle;
         db_username_entry.visible = !toggle;
-        db_password_label.visible = !toggle;
         db_password_entry.visible = !toggle;
-        db_port_label.visible = !toggle;
         db_port_entry.visible = !toggle;
-        ssl_switch_label.visible = !toggle;
-        ssl_switch.visible = !toggle;
+        ssl_row.visible = !toggle;
 
-        if (toggle) ssh_switch.active = false;
-
-        ssh_switch_container.visible = !toggle;
-        ssh_switch_label.visible = !toggle;
+        if (toggle) ssl_switch.active = false;
     }
 
     private void change_sensitivity () {
-        if (db_type_entry.get_active () != 3
-            || (db_type_entry.get_active () == 3
+        if (get_active_db_type () != 3
+            || (get_active_db_type () == 3
             && db_file_entry.text != "")
         ) {
             test_button.sensitive = true;
@@ -845,7 +724,7 @@ public class Query.Widgets.ConnectionDialog : Adw.Dialog {
         packaged_data.set ("id", connection_id.text);
         packaged_data.set ("title", title_entry.text);
         packaged_data.set ("color", color_picker.rgba.to_string ());
-        packaged_data.set ("type", db_types[db_type_entry.get_active ()]);
+        packaged_data.set ("type", db_types[get_active_db_type ()]);
         packaged_data.set ("host", db_host_entry.text);
         packaged_data.set ("name", db_name_entry.text);
         packaged_data.set ("file_path", db_file_entry.text != "" ? "file://" + db_file_entry.text : "");
@@ -870,11 +749,13 @@ public class Query.Widgets.ConnectionDialog : Adw.Dialog {
         yield toggle_buttons (!type);
 
         if (type == true) {
+            status_box.visible = true;
             spinner.start ();
             return;
         }
 
         spinner.stop ();
+        status_box.visible = (response_msg.label != null && response_msg.label != "");
     }
 
     private void close_dialog () {
@@ -886,5 +767,6 @@ public class Query.Widgets.ConnectionDialog : Adw.Dialog {
 
     public void write_response (string? response_text) {
         response_msg.label = response_text;
+        status_box.visible = (response_text != null && response_text != "");
     }
 }

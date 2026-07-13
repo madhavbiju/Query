@@ -33,7 +33,7 @@ public class Query.Layouts.Welcome : Gtk.Box {
 
         var status_page = new Adw.StatusPage ();
         status_page.title = _("Welcome to Query");
-        status_page.description = _("Connect to Any Local or Remote Database.");
+        status_page.description = _("Connect to any local or remote database.");
         status_page.icon_name = "network-server-symbolic";
 
         var box = new Gtk.Box (Gtk.Orientation.VERTICAL, 12);
@@ -42,23 +42,24 @@ public class Query.Layouts.Welcome : Gtk.Box {
         box.width_request = 400;
 
         var list_box = new Gtk.ListBox ();
-        list_box.get_style_context ().add_class ("boxed-list");
+        list_box.selection_mode = Gtk.SelectionMode.NONE;
+        list_box.add_css_class ("boxed-list");
 
         var row0 = new Adw.ActionRow ();
         row0.title = _("Add a New Database");
-        row0.subtitle = _("Connect to a Database and Save It in Your Library");
+        row0.subtitle = _("Connect to a database and save it in your library");
         row0.add_prefix (new Gtk.Image.from_icon_name ("bookmark-new-symbolic"));
         row0.activatable = true;
 
         var row1 = new Adw.ActionRow ();
         row1.title = _("New Window");
-        row1.subtitle = _("Open a New Query Window");
+        row1.subtitle = _("Open a new query window");
         row1.add_prefix (new Gtk.Image.from_icon_name ("window-new-symbolic"));
         row1.activatable = true;
 
         var row2 = new Adw.ActionRow ();
         row2.title = _("Import Connections");
-        row2.subtitle = _("Import Previously Exported Query Connections");
+        row2.subtitle = _("Import previously exported query connections");
         row2.add_prefix (new Gtk.Image.from_icon_name ("folder-download-symbolic"));
         row2.activatable = true;
 
