@@ -56,7 +56,7 @@ public class Query.Partials.DataBaseTable : Gtk.ListBoxRow {
 
     public signal void edited (string new_name);
 
-    public DataBaseTable (string table_name = "", Gtk.ListBox list) {
+    public DataBaseTable (string table_name = "") {
         _name = table_name;
 
         box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);

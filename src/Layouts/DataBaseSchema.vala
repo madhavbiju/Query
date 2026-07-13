@@ -37,6 +37,7 @@ public class Query.Layouts.DataBaseSchema : Gtk.Box {
     private Gtk.Box main_box;
     private Gtk.Revealer main_revealer;
     public Query.Partials.DataBasePanel? db_dialog = null;
+    private ulong _row_selected_handler_id = 0;
 
     public DataBaseSchema (Query.Window main_window) {
         Object (
@@ -248,6 +249,11 @@ public class Query.Layouts.DataBaseSchema : Gtk.Box {
 
         var content_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 6);
 
+        if (source_list != null && _row_selected_handler_id != 0) {
+            SignalHandler.disconnect (source_list, _row_selected_handler_id);
+            _row_selected_handler_id = 0;
+        }
+
         source_list = new Gtk.ListBox ();
         source_list.add_css_class ("navigation-sidebar");
         source_list.set_filter_func (source_list_visible_func);
@@ -258,7 +264,7 @@ public class Query.Layouts.DataBaseSchema : Gtk.Box {
         int top = 0;
         int count = 0;
         while (_iter.move_next ()) {
-            var item = new Query.Partials.DataBaseTable (_iter.get_value_at (0).get_string (), source_list);
+            var item = new Query.Partials.DataBaseTable (_iter.get_value_at (0).get_string ());
 
             if (window.data_manager.data["type"] == "SQLite") {
                 var table_count = yield get_table_count (item.name);
@@ -297,7 +303,7 @@ public class Query.Layouts.DataBaseSchema : Gtk.Box {
 
         scroll.set_child (content_box);
 
-        source_list.row_selected.connect (row => {
+        _row_selected_handler_id = source_list.row_selected.connect (row => {
             if (row == null) {
                 return;
             }

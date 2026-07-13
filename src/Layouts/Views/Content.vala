@@ -141,19 +141,8 @@ public class Query.Layouts.Views.Content : Gtk.Box {
         return reload_btn;
     }
 
-    public async void clear () {
-        if (scroll != null) {
-            overlay.set_child (null);
-            scroll.destroy ();
-        }
-
-        scroll = new Gtk.ScrolledWindow ();
-        scroll.hscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
-        scroll.vscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
-        scroll.hexpand = true;
-        scroll.vexpand = true;
-
-        overlay.set_child (scroll);
+    public void clear () {
+        scroll.set_child (null);
     }
 
     public async void reset () {
@@ -214,7 +203,7 @@ public class Query.Layouts.Views.Content : Gtk.Box {
         build_signals (active_tree);
         result_message.label = _("%d Entries").printf (table_count);
 
-        yield clear ();
+        clear ();
 
         scroll.set_child (active_tree.column_view);
         reloading = false;

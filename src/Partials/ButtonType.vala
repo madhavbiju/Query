@@ -32,39 +32,11 @@ namespace Query.Partials {
                 image = new Gtk.Image.from_icon_name (icon_name);
             }
 
-            image.margin_top = 3;
-            image.margin_bottom = 3;
-            image.margin_start = 3;
-            image.margin_end = 3;
+            image.margin_top = image.margin_bottom = image.margin_start = image.margin_end = 3;
 
             add_css_class ("flat");
             set_tooltip_text (tooltip);
             set_child (image);
-        }
-    }
-
-    public class ToolBarButton : Gtk.Box {
-        public ToolBarButton (string icon_name, string tooltip, string label) {
-            Object (orientation: Gtk.Orientation.HORIZONTAL, spacing: 6);
-            name = tooltip;
-            halign = Gtk.Align.CENTER;
-
-            Gtk.Image icon;
-            var title = new Gtk.Label (label);
-
-            if (icon_name.contains ("/")) {
-                icon = new Gtk.Image.from_resource (icon_name);
-            } else {
-                icon = new Gtk.Image.from_icon_name (icon_name);
-            }
-
-            icon.margin_top = 2;
-            icon.margin_bottom = 2;
-            icon.margin_start = 2;
-            icon.margin_end = 2;
-
-            append (icon);
-            append (title);
         }
     }
 }

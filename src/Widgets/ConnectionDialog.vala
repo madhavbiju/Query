@@ -28,10 +28,10 @@ public class Query.Widgets.ConnectionDialog : Adw.Dialog {
 
     public Query.Partials.ButtonClass test_button;
     public Query.Partials.ButtonClass connect_button;
-    public Query.Partials.ButtonClass cancel_button;
-    public Query.Partials.ButtonClass save_button;
+    private Query.Partials.ButtonClass cancel_button;
+    private Query.Partials.ButtonClass save_button;
 
-    private Gtk.ColorButton color_picker;
+    private Gtk.ColorDialogButton color_picker;
     private Adw.ActionRow ssh_warning_row;
     private Gtk.Box status_box;
     private string infobar_label_missing_private_key = _("Missing SSH Key file!");
@@ -49,8 +49,6 @@ public class Query.Widgets.ConnectionDialog : Adw.Dialog {
     private Adw.EntryRow db_file_entry;
     private Adw.ActionRow ssl_row;
 
-    private string keyfile1;
-    private string keyfile2;
     private Gtk.Switch ssl_switch;
     private Gtk.Switch ssh_switch;
     private Adw.EntryRow ssh_host_entry;
@@ -105,11 +103,13 @@ public class Query.Widgets.ConnectionDialog : Adw.Dialog {
         header_bar = new Adw.HeaderBar ();
         header_bar.show_start_title_buttons = false;
         header_bar.show_end_title_buttons = false;
-        color_picker = new Gtk.ColorButton ();
+        var color_dialog = new Gtk.ColorDialog ();
+        color_dialog.with_alpha = false;
+        color_dialog.title = _("Select connection color");
+        color_picker = new Gtk.ColorDialogButton (color_dialog);
         var init_color = Gdk.RGBA ();
         init_color.parse ("#dedede");
         color_picker.rgba = init_color;
-        color_picker.add_css_class ("color-picker");
         color_picker.can_focus = false;
         color_picker.set_tooltip_text (_("Select connection color"));
 
@@ -383,19 +383,17 @@ public class Query.Widgets.ConnectionDialog : Adw.Dialog {
     }
 
     private void verify_ssh_file_entry () {
-        keyfile2 = ssh_identity_file_entry.text;
-        keyfile1 = ssh_pubkey_file_entry.text;
+        string keyfile_private = ssh_identity_file_entry.text;
+        string keyfile_public = ssh_pubkey_file_entry.text;
 
-        var public_key_exists = File.new_for_path (keyfile1).query_exists ();
-        var private_key_exists = File.new_for_path (keyfile2).query_exists ();
+        var public_key_exists = File.new_for_path (keyfile_public).query_exists ();
+        var private_key_exists = File.new_for_path (keyfile_private).query_exists ();
 
         ssh_warning_row.visible = ! private_key_exists || ! public_key_exists;
 
-        // missing_public_key message is more specific
         if (! public_key_exists && private_key_exists) {
             ssh_warning_row.title = infobar_label_missing_public_key;
-        }
-        else if (! private_key_exists) {
+        } else if (! private_key_exists) {
             ssh_warning_row.title = infobar_label_missing_private_key;
         }
     }
@@ -723,7 +721,7 @@ public class Query.Widgets.ConnectionDialog : Adw.Dialog {
 
         packaged_data.set ("id", connection_id.text);
         packaged_data.set ("title", title_entry.text);
-        packaged_data.set ("color", color_picker.rgba.to_string ());
+        packaged_data.set ("color", color_picker.get_rgba ().to_string ());
         packaged_data.set ("type", db_types[get_active_db_type ()]);
         packaged_data.set ("host", db_host_entry.text);
         packaged_data.set ("name", db_name_entry.text);

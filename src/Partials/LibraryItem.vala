@@ -29,9 +29,6 @@ public class Query.Partials.LibraryItem : Gtk.ListBoxRow {
     public Gtk.Button connect_button;
     public Gtk.Spinner spinner;
 
-    public Gtk.ScrolledWindow scrolled { get; set; }
-    public Gtk.Adjustment vadjustment;
-
     public signal void edit_dialog (Gee.HashMap data);
     public signal void duplicate_connection (Gee.HashMap data);
     public signal void confirm_delete (
@@ -54,33 +51,24 @@ public class Query.Partials.LibraryItem : Gtk.ListBoxRow {
         box.margin_start = 0;
         box.margin_end = 0;
 
-        var color_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 0);
-        string colorbox_cls = "library-colorbox-%u".printf (Random.next_int ());
-        color_box.add_css_class ("library-colorbox");
-        color_box.add_css_class (colorbox_cls);
-        color_box.set_size_request (12, 12);
-        color_box.margin_start = 0;
-        color_box.margin_end = 8;
-        color_box.margin_top = color_box.margin_bottom = 9;
-
         color = Gdk.RGBA ();
         color.parse (data["color"]);
-        try {
-            var style = new Gtk.CssProvider ();
-            style.load_from_string (
-                ".%s { background-color: %s; }".printf (colorbox_cls, color.to_string ())
-            );
-            Gtk.StyleContext.add_provider_for_display (
-                Gdk.Display.get_default (),
-                style,
-                Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
-            );
-        } catch (Error e) {
-            debug (
-                "Internal error loading session chooser style: %s",
-                e.message
-            );
-        }
+
+        var color_draw = new Gtk.DrawingArea ();
+        color_draw.set_size_request (12, 12);
+        color_draw.margin_start = 0;
+        color_draw.margin_end = 8;
+        color_draw.margin_top = color_draw.margin_bottom = 9;
+        color_draw.valign = Gtk.Align.CENTER;
+        var item_color = color;
+        color_draw.set_draw_func ((area, cr, width, height) => {
+            cr.arc (width / 2.0, height / 2.0, width / 2.0, 0, 2 * Math.PI);
+            cr.set_source_rgba (item_color.red, item_color.green, item_color.blue, item_color.alpha);
+            cr.fill_preserve ();
+            cr.set_source_rgba (0, 0, 0, 0.2);
+            cr.set_line_width (1);
+            cr.stroke ();
+        });
 
         title = new Gtk.Label (data["title"]);
         title.add_css_class ("text-bold");
@@ -91,54 +79,48 @@ public class Query.Partials.LibraryItem : Gtk.ListBoxRow {
         title.hexpand = true;
 
         var header_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
-        header_box.append (color_box);
+        header_box.append (color_draw);
         header_box.append (title);
 
         connect_button = new Gtk.Button ();
         connect_button.label = _("Connect");
         connect_button.add_css_class ("flat");
+        connect_button.valign = Gtk.Align.CENTER;
 
-        var edit_button = new Gtk.Button ();
-        edit_button.label = _("Edit Connection");
-        edit_button.add_css_class ("flat");
+        spinner = new Gtk.Spinner ();
 
-        var duplicate_button = new Gtk.Button ();
-        duplicate_button.label = _("Duplicate Connection");
-        duplicate_button.add_css_class ("flat");
+        var action_group = new GLib.SimpleActionGroup ();
 
-        var delete_button = new Gtk.Button ();
-        delete_button.label = _("Delete Connection");
-        delete_button.add_css_class ("flat");
+        var edit_action = new GLib.SimpleAction ("edit", null);
+        edit_action.activate.connect (() => { edit_dialog (data); });
+
+        var duplicate_action = new GLib.SimpleAction ("duplicate", null);
+        duplicate_action.activate.connect (() => { duplicate_connection (data); });
+
+        var delete_action = new GLib.SimpleAction ("delete", null);
+        delete_action.activate.connect (() => { confirm_delete (this, data); });
+
+        action_group.add_action (edit_action);
+        action_group.add_action (duplicate_action);
+        action_group.add_action (delete_action);
+        insert_action_group ("item", action_group);
+
+        var options_menu = new GLib.Menu ();
+        var actions_section = new GLib.Menu ();
+        actions_section.append (_("Edit Connection"), "item.edit");
+        actions_section.append (_("Duplicate Connection"), "item.duplicate");
+        options_menu.append_section (null, actions_section);
+        var delete_section = new GLib.Menu ();
+        delete_section.append (_("Delete Connection"), "item.delete");
+        options_menu.append_section (null, delete_section);
 
         var open_menu = new Gtk.MenuButton ();
         open_menu.set_icon_name ("view-more-symbolic");
         open_menu.add_css_class ("flat");
         open_menu.tooltip_text = _("Options");
-
-        var menu_separator = new Gtk.Separator (Gtk.Orientation.HORIZONTAL);
-        menu_separator.margin_top = 6;
-        menu_separator.margin_bottom = 6;
-
-        var menu_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 3);
-        menu_box.hexpand = true;
-        menu_box.vexpand = true;
-        menu_box.margin_top = 3;
-        menu_box.margin_bottom = 3;
-
-        menu_box.append (connect_button);
-        menu_box.append (edit_button);
-        menu_box.append (duplicate_button);
-        menu_box.append (menu_separator);
-        menu_box.append (delete_button);
-
-        var menu_popover = new Gtk.Popover ();
-        menu_popover.set_child (menu_box);
-
-        open_menu.popover = menu_popover;
+        open_menu.menu_model = options_menu;
         open_menu.valign = Gtk.Align.CENTER;
         open_menu.halign = Gtk.Align.END;
-
-        spinner = new Gtk.Spinner ();
 
         header_box.append (spinner);
         header_box.append (open_menu);
@@ -162,28 +144,10 @@ public class Query.Partials.LibraryItem : Gtk.ListBoxRow {
 
         set_child (main_revealer);
 
-        delete_button.clicked.connect (() => {
-            menu_popover.popdown ();
-            confirm_delete (this, data);
-        });
-
-        edit_button.clicked.connect (() => {
-            menu_popover.popdown ();
-            edit_dialog (data);
-        });
-
-        duplicate_button.clicked.connect (() => {
-            menu_popover.popdown ();
-            duplicate_connection (data);
-        });
-
         connect_button.clicked.connect (() => {
-            menu_popover.popdown ();
             spinner.start ();
             connect_button.sensitive = false;
             connect_to (data, spinner, connect_button);
         });
-
-        // Event handling for prelight style classes can be controlled via standard CSS :hover selectors in GTK4.
     }
 }

@@ -45,7 +45,7 @@ public class Query.Layouts.Library : Gtk.Box {
         motion_revealer.transition_type = Gtk.RevealerTransitionType.SLIDE_DOWN;
         motion_revealer.set_child (motion_box);
 
-        var heading_label = new Gtk.Label (_("SAVED CONNECTIONS"));
+        var heading_label = new Gtk.Label (_("Saved Connections"));
         heading_label.add_css_class ("heading");
         heading_label.add_css_class ("dim-label");
         heading_label.halign = Gtk.Align.START;
@@ -105,7 +105,7 @@ public class Query.Layouts.Library : Gtk.Box {
                 item_box.remove (item);
                 reload_library.begin ();
             }
-            dialog.destroy ();
+            dialog.close ();
         });
         dialog.present ();
     }
@@ -122,14 +122,13 @@ public class Query.Layouts.Library : Gtk.Box {
                 settings.clear_connections ();
                 reload_library.begin ();
             }
-            dialog.destroy ();
+            dialog.close ();
         });
         dialog.present ();
     }
 
     public void add_item (Gee.HashMap<string, string> data) {
         var item = new Query.Partials.LibraryItem (data);
-        item.scrolled = scroll;
         item_box.append (item);
 
         item.confirm_delete.connect ((item, data) => {
@@ -317,7 +316,7 @@ public class Query.Layouts.Library : Gtk.Box {
         dialog.add_response ("close", _("Close"));
         dialog.default_response = "close";
         dialog.response.connect ((response) => {
-            dialog.destroy ();
+            dialog.close ();
         });
         dialog.present ();
     }

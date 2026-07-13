@@ -51,11 +51,7 @@ public class Query.Window : Adw.ApplicationWindow {
 
         set_default_size (settings.window_width, settings.window_height);
 
-        show_app ();
-    }
-
-    public Query.Window get_instance () {
-        return this;
+        present ();
     }
 
     private void build_ui () {
@@ -66,7 +62,7 @@ public class Query.Window : Adw.ApplicationWindow {
 
     public bool before_destroy () {
         update_status ();
-        return false; // Allow the close request to proceed and destroy the window
+        return false;
     }
 
     private void update_status () {
@@ -83,9 +79,5 @@ public class Query.Window : Adw.ApplicationWindow {
                 (main.database_view.query.selected_page.child as Layouts.Views.Query)
                 .panels.get_position ();
         }
-    }
-
-    public void show_app () {
-        present ();
     }
 }

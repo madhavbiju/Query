@@ -21,11 +21,9 @@
 
 public class Query.RowObject : Object {
     public string[] cells { get; set; }
-    public string background { get; set; }
 
-    public RowObject (string[] cells, string background = "") {
+    public RowObject (string[] cells) {
         this.cells = cells;
-        this.background = background;
     }
 }
 
@@ -39,13 +37,9 @@ public class Query.Partials.TreeBuilder : Object {
 
     public GLib.ListStore store;
     public string? error_message { get; set; default = null; }
-    public string background;
     public int tot_columns;
     private HashTable<Gtk.ColumnViewColumn, string> column_raw_names;
-
-    private string bg_light = "rgba(255,255,255,0.05)";
-    private string bg_dark = "rgba(0,0,0,0.05)";
-
+    private ulong _cv_sorter_handler = 0;
     private Gtk.Popover popover;
     private string cell_content_to_copy = "";
 
@@ -94,15 +88,13 @@ public class Query.Partials.TreeBuilder : Object {
 
             while (counter <= per_page && _iter.move_next ()) {
                 var cells = get_row_cells (_iter);
-                var bg = _iter.get_row () % 2 == 0 ? bg_light : bg_dark;
-                store.append (new Query.RowObject (cells, bg));
+                store.append (new Query.RowObject (cells));
                 counter++;
             }
         } else {
             while (_iter.move_next ()) {
                 var cells = get_row_cells (_iter);
-                var bg = _iter.get_row () % 2 == 0 ? bg_light : bg_dark;
-                store.append (new Query.RowObject (cells, bg));
+                store.append (new Query.RowObject (cells));
             }
         }
 
@@ -211,7 +203,7 @@ public class Query.Partials.TreeBuilder : Object {
 
         var cv_sorter = column_view.sorter as Gtk.ColumnViewSorter;
         if (cv_sorter != null) {
-            cv_sorter.changed.connect ((change) => {
+            _cv_sorter_handler = cv_sorter.changed.connect ((change) => {
                 var col = cv_sorter.get_primary_sort_column ();
                 if (col != null) {
                     var order = cv_sorter.get_primary_sort_order ();
@@ -225,10 +217,6 @@ public class Query.Partials.TreeBuilder : Object {
                 }
             });
         }
-
-        column_view.activate.connect ((position) => {
-            debug ("Row activated: %u", position);
-        });
     }
 
     private string[] get_row_cells (Gda.DataModelIter _iter) {
@@ -299,6 +287,12 @@ public class Query.Partials.TreeBuilder : Object {
     }
 
     public override void dispose () {
+        var cv_sorter = column_view.sorter as Gtk.ColumnViewSorter;
+        if (cv_sorter != null && _cv_sorter_handler != 0) {
+            cv_sorter.disconnect (_cv_sorter_handler);
+            _cv_sorter_handler = 0;
+        }
+
         if (popover != null) {
             if (popover.get_parent () != null) {
                 popover.unparent ();

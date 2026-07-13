@@ -151,39 +151,23 @@ public class Query.Layouts.DataBaseView : Gtk.Box {
         font_size_box.append (zoom_default_button);
         font_size_box.append (zoom_in_button);
 
-        var color_button_white = new Gtk.CheckButton ();
-        color_button_white.halign = Gtk.Align.CENTER;
-        color_button_white.tooltip_text = _("High Contrast");
+        var color_button_white = new Gtk.CheckButton.with_label (_("High Contrast"));
+        color_button_white.halign = Gtk.Align.START;
 
-        color_button_white.add_css_class ("color-button");
-        color_button_white.add_css_class ("color-white");
-
-        var color_button_light = new Gtk.CheckButton ();
+        var color_button_light = new Gtk.CheckButton.with_label (_("Solarized Light"));
         color_button_light.group = color_button_white;
-        color_button_light.halign = Gtk.Align.CENTER;
-        color_button_light.tooltip_text = _("Solarized Light");
+        color_button_light.halign = Gtk.Align.START;
 
-        color_button_light.add_css_class ("color-button");
-        color_button_light.add_css_class ("color-light");
-
-        var color_button_dark = new Gtk.CheckButton ();
+        var color_button_dark = new Gtk.CheckButton.with_label (_("Solarized Dark"));
         color_button_dark.group = color_button_white;
-        color_button_dark.halign = Gtk.Align.CENTER;
-        color_button_dark.tooltip_text = _("Solarized Dark");
+        color_button_dark.halign = Gtk.Align.START;
 
-        color_button_dark.add_css_class ("color-button");
-        color_button_dark.add_css_class ("color-dark");
-
-        var color_button_gtk_dark = new Gtk.CheckButton ();
+        var color_button_gtk_dark = new Gtk.CheckButton.with_label (_("Dark"));
         color_button_gtk_dark.group = color_button_white;
-        color_button_gtk_dark.halign = Gtk.Align.CENTER;
-        color_button_gtk_dark.tooltip_text = _("Dark");
+        color_button_gtk_dark.halign = Gtk.Align.START;
 
-        color_button_gtk_dark.add_css_class ("color-button");
-        color_button_gtk_dark.add_css_class ("color-gtk-dark");
-
-        var color_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 10);
-        color_box.halign = Gtk.Align.CENTER;
+        var color_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 4);
+        color_box.halign = Gtk.Align.START;
         color_box.append (color_button_white);
         color_box.append (color_button_light);
         color_box.append (color_button_dark);
@@ -196,7 +180,6 @@ public class Query.Layouts.DataBaseView : Gtk.Box {
         menu_box.margin_bottom = 6;
         menu_box.margin_start = 6;
         menu_box.margin_end = 6;
-        menu_box.width_request = 180;
         menu_box.append (font_size_box);
         menu_box.append (zoom_sep);
         menu_box.append (color_box);
@@ -204,15 +187,9 @@ public class Query.Layouts.DataBaseView : Gtk.Box {
         var menu = new Gtk.Popover ();
         menu.set_child (menu_box);
 
-        var font_style_icon = new Gtk.Image.from_icon_name ("font-x-generic-symbolic");
-        font_style_icon.margin_top = 3;
-        font_style_icon.margin_bottom = 3;
-        font_style_icon.margin_start = 3;
-        font_style_icon.margin_end = 3;
-
         font_style = new Gtk.MenuButton ();
         font_style.add_css_class ("flat");
-        font_style.set_child (font_style_icon);
+        font_style.icon_name = "font-x-generic-symbolic";
         font_style.tooltip_text = _("Change Text Style");
         font_style.popover = menu;
         font_style.can_focus = false;
@@ -223,7 +200,7 @@ public class Query.Layouts.DataBaseView : Gtk.Box {
 
         this.append (stack);
 
-        settings.changed.connect (() => {
+        settings.changed["font"].connect (() => {
             zoom_default_button.label = "%.0f%%".printf (window.action_manager.get_current_font_size () * 10);
         });
 

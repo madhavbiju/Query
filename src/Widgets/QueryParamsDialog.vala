@@ -54,14 +54,14 @@ public class Query.Widgets.QueryParamsDialog : Adw.Dialog {
     }
 
     private void build_content () {
-        var main_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
+        var toolbar_view = new Adw.ToolbarView ();
 
-        var header_bar = new Gtk.HeaderBar ();
-        header_bar.show_title_buttons = false;
+        var header_bar = new Adw.HeaderBar ();
+        header_bar.show_start_title_buttons = false;
+        header_bar.show_end_title_buttons = false;
 
-        var title_label = new Gtk.Label (_("Query parameters"));
-        title_label.add_css_class ("heading");
-        header_bar.title_widget = title_label;
+        var title_widget = new Adw.WindowTitle (_("Query parameters"), "");
+        header_bar.title_widget = title_widget;
 
         var cancel_button = new Gtk.Button.with_label (_("Cancel"));
         cancel_button.clicked.connect (() => {
@@ -70,13 +70,14 @@ public class Query.Widgets.QueryParamsDialog : Adw.Dialog {
         header_bar.pack_start (cancel_button);
 
         var run_button = new Query.Partials.RunQueryButton ();
-        run_button.add_css_class ("suggested-action");
         run_button.clicked.connect (() => {
             run_query ();
         });
         header_bar.pack_end (run_button);
 
-        main_box.append (header_bar);
+        toolbar_view.add_top_bar (header_bar);
+
+        var content_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
 
         var pref_page = new Adw.PreferencesPage ();
         var pref_group = new Adw.PreferencesGroup ();
@@ -95,12 +96,13 @@ public class Query.Widgets.QueryParamsDialog : Adw.Dialog {
             entries.add (row);
         }
 
-        main_box.append (pref_page);
+        content_box.append (pref_page);
 
         response_msg = new Query.Partials.ResponseMessage ();
-        main_box.append (response_msg);
+        content_box.append (response_msg);
 
-        set_child (main_box);
+        toolbar_view.content = content_box;
+        set_child (toolbar_view);
     }
 
     private Gtk.Widget entry_for_holder (Gda.Holder holder) {

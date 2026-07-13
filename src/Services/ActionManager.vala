@@ -100,9 +100,7 @@ public class Query.Services.ActionManager : Object {
     }
 
     private void action_logout () {
-        window.headerbar.toggle_logout.begin ();
-        window.headerbar.title = APP_NAME;
-        window.headerbar.subtitle = null;
+        window.headerbar.toggle_logout ();
 
         window.main.database_schema.scroll.set_child (null);
 
@@ -258,7 +256,7 @@ public class Query.Services.ActionManager : Object {
             if (response == "delete") {
                 window.main.database_schema.delete_database.begin ();
             }
-            dialog.destroy ();
+            dialog.close ();
         });
         dialog.present ();
     }

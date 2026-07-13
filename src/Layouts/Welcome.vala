@@ -83,51 +83,41 @@ public class Query.Layouts.Welcome : Gtk.Box {
     }
 
     private void import_file () {
-        var open_dialog = new Gtk.FileChooserNative (_("Select a file"),
-                                                     window,
-                                                     Gtk.FileChooserAction.OPEN,
-                                                     _("_Open"),
-                                                     _("_Cancel"));
-
+        var open_dialog = new Gtk.FileDialog ();
+        open_dialog.title = _("Select a file");
         open_dialog.modal = true;
-        open_dialog.response.connect (open_file);
-        open_dialog.show ();
+        open_dialog.open.begin (window, null, (obj, res) => {
+            try {
+                var file = open_dialog.open.end (res);
+                open_file (file);
+            } catch (Error e) {
+                // User cancelled or error
+            }
+        });
     }
 
-    private void open_file (Gtk.NativeDialog dialog, int response_id) {
-        var open_dialog = dialog as Gtk.FileChooserNative;
+    private void open_file (GLib.File file) {
+        uint8[] file_contents;
 
-        switch (response_id) {
-            case Gtk.ResponseType.ACCEPT:
-                var file = open_dialog.get_file ();
-                uint8[] file_contents;
-
-                try {
-                    file.load_contents (null, out file_contents, null);
-                }
-                catch (GLib.Error err) {
-                    import_warning (err.message);
-                }
-                var imported_connections = (string) file_contents;
-                var data = imported_connections.split ("---\n");
-                foreach (var import in data) {
-                    if (import == "") {
-                        continue;
-                    }
-                    var array = settings.arraify_data (import);
-                    array["id"] = settings.tot_connections.to_string ();
-                    settings.add_connection (array);
-                }
-
-                window.main.library.reload_library.begin ();
-
-            break;
-
-            case Gtk.ResponseType.CANCEL:
-            break;
+        try {
+            file.load_contents (null, out file_contents, null);
+        } catch (GLib.Error err) {
+            import_warning (err.message);
+            return;
         }
 
-        open_dialog.destroy ();
+        var imported_connections = (string) file_contents;
+        var data = imported_connections.split ("---\n");
+        foreach (var import in data) {
+            if (import == "") {
+                continue;
+            }
+            var array = settings.arraify_data (import);
+            array["id"] = settings.tot_connections.to_string ();
+            settings.add_connection (array);
+        }
+
+        window.main.library.reload_library.begin ();
     }
 
     private void import_warning (string message) {
@@ -135,7 +125,7 @@ public class Query.Layouts.Welcome : Gtk.Box {
         dialog.add_response ("close", _("Close"));
         dialog.default_response = "close";
         dialog.response.connect ((response) => {
-            dialog.destroy ();
+            dialog.close ();
         });
         dialog.present ();
     }

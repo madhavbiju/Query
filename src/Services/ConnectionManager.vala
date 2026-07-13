@@ -598,7 +598,7 @@ public class Query.Services.ConnectionManager : Object {
         message_dialog.add_response ("close", _("Close"));
         message_dialog.default_response = "close";
         message_dialog.response.connect ((response) => {
-            message_dialog.destroy ();
+            message_dialog.close ();
         });
         message_dialog.present ();
     }

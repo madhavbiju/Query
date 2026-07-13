@@ -40,10 +40,11 @@ public class Query.Partials.DataBasePanel : Adw.Dialog {
     }
 
     construct {
-        var main_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 0);
-
-        var header_bar = new Gtk.HeaderBar ();
-        header_bar.show_title_buttons = false;
+        var toolbar_view = new Adw.ToolbarView ();
+        var header_bar = new Adw.HeaderBar ();
+        header_bar.show_start_title_buttons = false;
+        header_bar.show_end_title_buttons = false;
+        toolbar_view.add_top_bar (header_bar);
 
         title_label = new Gtk.Label ("");
         title_label.add_css_class ("heading");
@@ -77,8 +78,6 @@ public class Query.Partials.DataBasePanel : Adw.Dialog {
         button_stack.add_named (spinner, "spinner");
         header_bar.pack_end (button_stack);
 
-        main_box.append (header_bar);
-
         var content_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 18);
         content_box.margin_start = content_box.margin_end = content_box.margin_top = content_box.margin_bottom = 24;
 
@@ -91,9 +90,9 @@ public class Query.Partials.DataBasePanel : Adw.Dialog {
 
         list_box.append (db_entry_row);
         content_box.append (list_box);
-        main_box.append (content_box);
 
-        set_child (main_box);
+        toolbar_view.content = content_box;
+        set_child (toolbar_view);
     }
 
     private void change_sensitivity () {
@@ -134,7 +133,7 @@ public class Query.Partials.DataBasePanel : Adw.Dialog {
                 button_stack.visible_child_name = "spinner";
                 window.main.database_schema.edit_database.begin (db_entry_row.text);
             }
-            dialog.destroy ();
+            dialog.close ();
         });
         dialog.present ();
     }

@@ -124,19 +124,6 @@ public class Query.Layouts.Views.Relations : Gtk.Box {
         stack.visible_child_name = "list";
     }
 
-    public Gtk.Label build_results_msg () {
-        result_message = new Gtk.Label (_("No Results Available"));
-        result_message.halign = Gtk.Align.START;
-        result_message.margin_top = 6;
-        result_message.margin_bottom = 6;
-        result_message.margin_start = 7;
-        result_message.margin_end = 7;
-        result_message.hexpand = true;
-        result_message.wrap = true;
-
-        return result_message;
-    }
-
     private Gtk.Button build_reload_btn () {
         var reload_btn = new global::Query.Partials.HeaderBarButton ("view-refresh-symbolic", _("Reload Results"));
         reload_btn.clicked.connect (reload_results);
@@ -145,19 +132,8 @@ public class Query.Layouts.Views.Relations : Gtk.Box {
         return reload_btn;
     }
 
-    public async void clear () {
-        if (scroll != null) {
-            overlay.set_child (null);
-            scroll.destroy ();
-        }
-
-        scroll = new Gtk.ScrolledWindow ();
-        scroll.hscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
-        scroll.vscrollbar_policy = Gtk.PolicyType.AUTOMATIC;
-        scroll.hexpand = true;
-        scroll.vexpand = true;
-
-        overlay.set_child (scroll);
+    public void clear () {
+        scroll.set_child (null);
     }
 
     public async void reset () {
@@ -217,7 +193,7 @@ public class Query.Layouts.Views.Relations : Gtk.Box {
         build_signals (active_tree);
         result_message.label = table_relations.get_n_rows ().to_string () + _(" Constraints");
 
-        yield clear ();
+        clear ();
 
         scroll.set_child (active_tree.column_view);
         reloading = false;
