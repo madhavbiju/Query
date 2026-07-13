@@ -1,7 +1,7 @@
 conf_data = configuration_data()
 conf_data.set('PROJECT_NAME', application_id)
 conf_data.set('GETTEXT_PACKAGE', meson.project_name())
-conf_data.set('LOCALEDIR', join_paths(get_option('prefix'), get_option('localedir')))
+conf_data.set('LOCALEDIR', get_option('prefix') / get_option('localedir'))
 conf_data.set('VERSION', meson.project_version())
 
 config_header = configure_file(
@@ -62,7 +62,7 @@ executable(
         dependency('gee-0.8'),
         dependency('gobject-2.0'),
         dependency('libxml-2.0'),
-        dependency('libgda-5.0'),
+        dependency('libgda-6.0'),
         dependency('libssh2'),
         dependency('libsecret-1'),
         dependency('gtksourceview-5'),

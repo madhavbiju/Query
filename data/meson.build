@@ -1,54 +1,54 @@
-icons_dir = join_paths(get_option('datadir'), 'icons', 'hicolor')
+icons_dir = get_option('datadir') / 'icons' / 'hicolor'
 
 if get_option('sized-app-icon')
 	icon_sizes = ['16', '24', '32', '48', '64', '128']
 	foreach size : icon_sizes
-			asset = join_paths('assets', 'icons', '@0@x@0@'.format(size), '@0@.svg'.format(application_id))
+			asset = 'assets' / 'icons' / '@0@x@0@'.format(size) / '@0@.svg'.format(application_id)
 			install_data(
 					asset,
-					install_dir:  join_paths(icons_dir, '@0@x@0@'.format(size), 'apps')
+					install_dir:  icons_dir / '@0@x@0@'.format(size) / 'apps'
 			)
 			install_data(
 					asset,
-					install_dir: join_paths(icons_dir,  '@0@x@0@@2'.format(size), 'apps')
+					install_dir: icons_dir /  '@0@x@0@@2'.format(size) / 'apps'
 			)
 	endforeach
 else
 	install_data(
-			join_paths('assets', 'icons', '128x128', '@0@.svg'.format(application_id)),
-			install_dir: join_paths(icons_dir , 'scalable', 'apps'),
+			'assets' / 'icons' / '128x128' / '@0@.svg'.format(application_id),
+			install_dir: icons_dir / 'scalable' / 'apps',
 			rename: '@0@.svg'.format(application_id)
 	)
 endif
 
 install_data(
-		join_paths('assets', 'icons', 'status', 'table.svg'),
-		install_dir: join_paths(icons_dir , '16x16', 'status'),
+		'assets' / 'icons' / 'status' / 'table.svg',
+		install_dir: icons_dir / '16x16' / 'status',
 )
 
 install_data(
-		join_paths('assets', 'icons', 'status', 'table-empty.svg'),
-		install_dir: join_paths(icons_dir , '16x16', 'status'),
+		'assets' / 'icons' / 'status' / 'table-empty.svg',
+		install_dir: icons_dir / '16x16' / 'status',
 )
 
 install_data(
-		join_paths('assets', 'icons', 'actions', 'office-database-new.svg'),
-		install_dir: join_paths(icons_dir , '24x24', 'actions'),
+		'assets' / 'icons' / 'actions' / 'office-database-new.svg',
+		install_dir: icons_dir / '24x24' / 'actions',
 )
 
 install_data(
-		join_paths('assets', 'icons', 'actions', 'office-database-remove.svg'),
-		install_dir: join_paths(icons_dir , '24x24', 'actions'),
+		'assets' / 'icons' / 'actions' / 'office-database-remove.svg',
+		install_dir: icons_dir / '24x24' / 'actions',
 )
 
 install_data(
-		join_paths('assets', 'icons', 'actions', 'office-database-edit.svg'),
-		install_dir: join_paths(icons_dir , '24x24', 'actions'),
+		'assets' / 'icons' / 'actions' / 'office-database-edit.svg',
+		install_dir: icons_dir / '24x24' / 'actions',
 )
 
 install_data(
-		join_paths('assets', 'icons', 'actions', 'application-logout.svg'),
-		install_dir: join_paths(icons_dir , '24x24', 'actions'),
+		'assets' / 'icons' / 'actions' / 'application-logout.svg',
+		install_dir: icons_dir / '24x24' / 'actions',
 )
 
 schema_path = '/com/github/madhavbiju/query/'
@@ -64,7 +64,7 @@ configure_file(
 	input: '@0@.gschema.xml.in'.format(meson.project_name()),
 	output: '@0@.gschema.xml'.format(application_id),
 	install: true,
-	install_dir: join_paths(get_option('datadir'), 'glib-2.0', 'schemas'),
+	install_dir: get_option('datadir') / 'glib-2.0' / 'schemas',
 	configuration: schema_conf
 )
 
@@ -80,10 +80,10 @@ desktop_file = i18n.merge_file(
 			configuration: desktop_conf
 		),
 		output:'@0@.desktop'.format(application_id),
-		po_dir: join_paths(meson.project_source_root(), 'po', 'extra'),
+		po_dir: meson.project_source_root() / 'po' / 'extra',
 		type: 'desktop',
 		install: true,
-		install_dir: join_paths(get_option('datadir'), 'applications')
+		install_dir: get_option('datadir') / 'applications'
 )
 
 # Validate desktop file
@@ -110,9 +110,9 @@ metainfo_file = i18n.merge_file(
 			configuration: metainfo_conf
 		),
 		output: '@0@.metainfo.xml'.format(application_id),
-		po_dir: join_paths(meson.project_source_root(), 'po', 'extra'),
+		po_dir: meson.project_source_root() / 'po' / 'extra',
 		install: true,
-		install_dir: join_paths(get_option('datadir'), 'metainfo')
+		install_dir: get_option('datadir') / 'metainfo'
 )
 
 # Validate MetaInfo file

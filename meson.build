@@ -9,7 +9,7 @@ m_dep = cc.find_library('m', required: true)
 vala_args = ['--pkg', 'posix']
 
 add_project_arguments(
-    ['--vapidir', join_paths(meson.current_source_dir(), 'vapi')],
+    ['--vapidir', meson.current_source_dir() / 'vapi'],
     language: 'vala'
 )
 
@@ -41,7 +41,7 @@ if vala_lint.found()
     test (
         'Vala lint',
         vala_lint,
-        args: ['-d', join_paths(meson.project_source_root(), 'src')]
+        args: ['-d', meson.project_source_root() / 'src']
     )
 endif
 
