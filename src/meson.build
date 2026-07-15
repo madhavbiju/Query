@@ -12,6 +12,14 @@ config_header = configure_file(
 
 
 # Create a new executable, list the files we want to compile, list the dependencies we need, and install
+libgda_dep = dependency('libgda-6.0', required: false)
+if libgda_dep.found()
+    vala_args += ['-D', 'LIBGDA_6_0']
+else
+    libgda_dep = dependency('libgda-5.0', required: true)
+    vala_args += ['-D', 'LIBGDA_5_0']
+endif
+
 executable(
     'query',
     'Main.vala',
@@ -62,7 +70,7 @@ executable(
         dependency('gee-0.8'),
         dependency('gobject-2.0'),
         dependency('libxml-2.0'),
-        dependency('libgda-6.0'),
+        libgda_dep,
         dependency('libssh2'),
         dependency('libsecret-1'),
         dependency('gtksourceview-5'),

@@ -566,9 +566,18 @@ public class Query.Layouts.Views.Query : Gtk.Box {
 
     private void save_to_file (int type) {
         var options_list = new GLib.SList<Gda.Holder> ();
+#if LIBGDA_6_0
         var separator_holder = new Gda.Holder (GLib.Type.STRING, "SEPARATOR");
         var first_line_holder = new Gda.Holder (GLib.Type.BOOLEAN, "NAMES_ON_FIRST_LINE");
         var overwrite_holder = new Gda.Holder (GLib.Type.BOOLEAN, "OVERWRITE");
+#else
+        var separator_holder = new Gda.Holder (GLib.Type.STRING);
+        separator_holder.id = "SEPARATOR";
+        var first_line_holder = new Gda.Holder (GLib.Type.BOOLEAN);
+        first_line_holder.id = "NAMES_ON_FIRST_LINE";
+        var overwrite_holder = new Gda.Holder (GLib.Type.BOOLEAN);
+        overwrite_holder.id = "OVERWRITE";
+#endif
 
         try {
             separator_holder.set_value (",");
