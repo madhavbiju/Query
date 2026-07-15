@@ -18,8 +18,9 @@
  */
 
 public class Query.Widgets.DatabaseSelector : Gtk.Box {
-    private Gtk.DropDown drop_down;
-    private Gtk.StringList string_model;
+    private Gtk.MenuButton menu_button;
+    private Gtk.Popover popover;
+    private Gtk.ListBox list_box;
 
     private bool _updating = false;
 
@@ -30,25 +31,42 @@ public class Query.Widgets.DatabaseSelector : Gtk.Box {
     public DatabaseSelector () {
         Object (orientation: Gtk.Orientation.HORIZONTAL, spacing: 0, halign: Gtk.Align.CENTER);
 
-        string_model = new Gtk.StringList (null);
+        popover = new Gtk.Popover ();
+        popover.add_css_class ("menu");
+        popover.set_size_request (180, -1);
 
-        drop_down = new Gtk.DropDown (string_model, null);
-        drop_down.add_css_class ("flat");
-        drop_down.valign = Gtk.Align.CENTER;
-        drop_down.halign = Gtk.Align.CENTER;
-        drop_down.show_arrow = true;
-        drop_down.hexpand = false;
+        var scrolled = new Gtk.ScrolledWindow ();
+        scrolled.max_content_height = 400;
+        scrolled.propagate_natural_height = true;
+        scrolled.set_policy (Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC);
 
-        append (drop_down);
+        list_box = new Gtk.ListBox ();
+        list_box.selection_mode = Gtk.SelectionMode.SINGLE;
 
-        drop_down.notify["selected"].connect (() => {
+        scrolled.child = list_box;
+        popover.child = scrolled;
+
+        menu_button = new Gtk.MenuButton ();
+        menu_button.always_show_arrow = true;
+        menu_button.add_css_class ("flat");
+        menu_button.valign = Gtk.Align.CENTER;
+        menu_button.halign = Gtk.Align.CENTER;
+        menu_button.popover = popover;
+        menu_button.hexpand = false;
+
+        append (menu_button);
+
+        list_box.row_activated.connect ((row) => {
             if (_updating) return;
-            var idx = drop_down.selected;
-            if (idx == Gtk.INVALID_LIST_POSITION) return;
-            var item = string_model.get_string (idx);
-            if (item != null && item != _("- Select Database -")) {
-                active_db = item;
-                database_selected (item);
+            var label = row.child as Gtk.Label;
+            if (label != null) {
+                var item = label.label;
+                if (item != null && item != _("- Select Database -")) {
+                    active_db = item;
+                    menu_button.label = active_db;
+                    popover.popdown ();
+                    database_selected (item);
+                }
             }
         });
     }
@@ -56,13 +74,19 @@ public class Query.Widgets.DatabaseSelector : Gtk.Box {
     public void update_active_db (string db_name) {
         _updating = true;
         active_db = db_name;
-        uint n = string_model.get_n_items ();
-        for (uint i = 0; i < n; i++) {
-            if (string_model.get_string (i) == db_name) {
-                drop_down.selected = i;
-                _updating = false;
-                return;
+        menu_button.label = db_name;
+        Gtk.Widget? child = list_box.get_first_child ();
+        while (child != null) {
+            var row = child as Gtk.ListBoxRow;
+            if (row != null) {
+                var label = row.child as Gtk.Label;
+                if (label != null && label.label == db_name) {
+                    list_box.select_row (row);
+                    _updating = false;
+                    return;
+                }
             }
+            child = child.get_next_sibling ();
         }
         _updating = false;
     }
@@ -73,9 +97,11 @@ public class Query.Widgets.DatabaseSelector : Gtk.Box {
 
     public void clear () {
         _updating = true;
-        uint n = string_model.get_n_items ();
-        if (n > 0) {
-            string_model.splice (0, n, null);
+        Gtk.Widget? child = list_box.get_first_child ();
+        while (child != null) {
+            var next = child.get_next_sibling ();
+            list_box.remove (child);
+            child = next;
         }
         active_db = "";
         _updating = false;
@@ -83,7 +109,11 @@ public class Query.Widgets.DatabaseSelector : Gtk.Box {
 
     public void append_db (string db_name) {
         _updating = true;
-        string_model.append (db_name);
+        var row = new Gtk.ListBoxRow ();
+        var label = new Gtk.Label (db_name);
+        label.halign = Gtk.Align.START;
+        row.child = label;
+        list_box.append (row);
         _updating = false;
     }
 
